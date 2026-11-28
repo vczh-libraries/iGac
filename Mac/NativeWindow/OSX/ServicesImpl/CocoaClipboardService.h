@@ -10,6 +10,7 @@
 #define __GAC_OSX_COCOA_CLIPBOARD_SERVICE_H__
 
 #include "GacUI.h"
+#include <chrono>
 
 namespace vl {
     
@@ -58,10 +59,12 @@ namespace vl {
                 INativeCallbackService*         callbackService;
                 INativeImageService*            imageService;
                 vint                            changeCount;
+                vint                            pendingChangeCount;
+                std::chrono::steady_clock::time_point pendingChangeTime;
             public:
                 CocoaClipboardService(INativeCallbackService* callbacks, INativeImageService* images);
                 bool                            PumpClipboardEvents() override;
-                void                            CheckForUpdates();
+                void                            CheckForUpdates(bool writeCompleted = false);
                 Ptr<INativeClipboardReader>		ReadClipboard() override;
                 Ptr<INativeClipboardWriter>		WriteClipboard() override;
             };

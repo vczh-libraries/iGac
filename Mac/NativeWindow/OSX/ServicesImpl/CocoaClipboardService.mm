@@ -20,6 +20,7 @@ namespace vl {
 
             // Custom pasteboard type for GacUI document format
             static NSString* const GacDocumentPasteboardType = @"com.gaclib.document";
+            static constexpr auto ClipboardSettleInterval = std::chrono::milliseconds(50);
 
 /***********************************************************************
 CocoaClipboardWriter
@@ -79,7 +80,7 @@ CocoaClipboardWriter
 
                 if ([types count] == 0) return false;
 
-                // Clear and declare all types atomically
+                // Claim ownership and declare the formats before writing their data.
                 [pasteboard clearContents];
                 [pasteboard declareTypes:types owner:nil];
 
@@ -132,7 +133,7 @@ CocoaClipboardWriter
                     if (![pasteboard setData:data forType:NSPasteboardTypePNG]) return false;
                 }
 
-                service->CheckForUpdates();
+                service->CheckForUpdates(true);
                 return true;
             }
 
@@ -217,6 +218,7 @@ CocoaClipboardService
                 : callbackService(callbacks)
                 , imageService(images)
                 , changeCount([[NSPasteboard generalPasteboard] changeCount])
+                , pendingChangeCount(changeCount)
             {
             }
 
@@ -226,13 +228,33 @@ CocoaClipboardService
                 {
                     auto current = [[NSPasteboard generalPasteboard] changeCount];
                     if (current == changeCount) return false;
+
+                    // Taking ownership changes the count before the writer supplies
+                    // its data. The headless Core can observe that intermediate
+                    // empty pasteboard even during a normal pbcopy. Publishing data
+                    // does not change the count again, so defer the notification.
+                    auto now = std::chrono::steady_clock::now();
+                    if (current != pendingChangeCount)
+                    {
+                        pendingChangeCount = current;
+                        pendingChangeTime = now;
+                        return false;
+                    }
+                    if (now - pendingChangeTime < ClipboardSettleInterval) return false;
                     changeCount = current;
                     return true;
                 }
             }
 
-            void CocoaClipboardService::CheckForUpdates()
+            void CocoaClipboardService::CheckForUpdates(bool writeCompleted)
             {
+                if (writeCompleted)
+                {
+                    // Our writer has already published every format. Native
+                    // callbacks and the next headless pump can notify immediately.
+                    pendingChangeCount = [[NSPasteboard generalPasteboard] changeCount];
+                    pendingChangeTime = std::chrono::steady_clock::now() - ClipboardSettleInterval;
+                }
                 if (callbackService && PumpClipboardEvents()) callbackService->Invoker()->InvokeClipboardUpdated();
             }
 

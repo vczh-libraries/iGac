@@ -75,6 +75,29 @@ Its renderer exposes the current `CGContextRef` during `Rendering`; application
 [raw Cocoa drawing](OSProvider_Graphics.md#raw-cocoa-drawing) for owner drawing,
 remote lifecycle and the TUI restriction.
 
+### Headless Remote Core — `SetupRemoteNativeController()`
+
+`<iGac repo>/Mac/NativeWindow/OSX/CocoaRemoteApplication.mm` supplies the public
+entry point and passes a local `CocoaClipboardService` to the packed
+`SetupRemoteNativeControllerInternal`. The Core owns no Cocoa window or native
+controller. Its clipboard fallback uses the macOS general pasteboard; the
+Core-only `/fakeClipboard` switch instead selects GacUI's private memory clipboard.
+
+Both endpoints allow clipboard sharing by default. Either endpoint's
+`/denyClipboard` keeps reads and writes on the Core fallback. On an allowed
+connection, the fallback remains active until the renderer's first snapshot,
+including an empty snapshot. Subsequent reads use that in-memory snapshot;
+Copy and Cut wait for the renderer's pasteboard write result. Disconnect or
+renderer replacement restores the fallback until the next accepted snapshot.
+
+External pasteboard notifications wait for the ownership count to remain stable
+for 50 ms. macOS increments [`changeCount`](https://developer.apple.com/documentation/appkit/nspasteboard/changecount) when a writer clears or declares the
+pasteboard, before it publishes the data, and does not increment it again for
+that publication. The settling interval prevents the fast headless event loop
+from caching an intermediate empty snapshot or leaving Paste disabled after an
+external copy. The Cocoa timer and headless Core use the same polling logic.
+Successful writes by GacUI are already complete and notify without this delay.
+
 ## GetCurrentController() vs GetOSXNativeController()
 
 In hosted mode, `SetNativeController()` registers the `GuiHostedController` as the global controller. This means `GetCurrentController()` returns `GuiHostedController`, **not** the native `CocoaController`. The hosted controller has its own `CallbackService`, `WindowService`, etc. that manage virtual windows. Calling these from OS provider code (which operates on real Cocoa objects) produces incorrect results:
@@ -178,7 +201,7 @@ Brief description of each service under `Mac/NativeWindow/OSX/ServicesImpl/`:
 | **CocoaInputService** | Implements `INativeInputService`. Uses a GCD timer for periodic timer callbacks. Maps macOS key codes to VKEY codes, including Control as `ctrl` and Command as `osSuper`, and registers both modifiers for global shortcuts. The left/right Super VKEY names are `Command` and `Right Command`, including automation key commands. Tracks key state via `CGEventSource`. |
 | **CocoaScreenService** | `CocoaScreen` wraps `NSScreen`; reports bounds, client bounds, name, primary status, and logical scaling `1.0`. AppKit window/input coordinates are points; Retina backing scale is applied separately by the CoreGraphics drawing path. `CocoaScreenService` enumerates all screens. |
 | **CocoaResourceService** | `CocoaCursor` wraps `NSCursor` with all system cursor types. Reads the current default interface font from `NSFont messageFontOfSize:0`, preserves an explicit process override from `SetDefaultFont`, enumerates fonts via `NSFontManager`, and reports `Command` as the canonical Super-key name. |
-| **CocoaClipboardService** | Clipboard read/write via `NSPasteboard`. `CocoaClipboardWriter` collects text, document, and image data, then atomically writes all formats on `Submit()`. Text is written as `NSPasteboardTypeString`. Documents are written in three formats: a custom GacUI binary format (`com.gaclib.document`), RTF (`NSPasteboardTypeRTF`), and HTML (`NSPasteboardTypeHTML`). Images are written as TIFF (`NSPasteboardTypeTIFF`). `SetDocument()` auto-fills text and image fallbacks (like Windows). `CocoaClipboardReader` reads from the system pasteboard: text from `NSPasteboardTypeString`, documents from the custom GacUI format, and images from TIFF/PNG types via `ImageService`. Each `ReadClipboard()` call creates a fresh reader that queries the current pasteboard state. |
+| **CocoaClipboardService** | Clipboard read/write via `NSPasteboard`. `CocoaClipboardWriter` collects text, document, and image data, declares the supported formats, and checks each write on `Submit()`. Text uses `NSPasteboardTypeString`. Documents offer the custom GacUI binary format (`com.gaclib.document`), RTF (`NSPasteboardTypeRTF`), and HTML (`NSPasteboardTypeHTML`). Standalone images and single-image document fallbacks use PNG (`NSPasteboardTypePNG`). `SetDocument()` fills missing text and image fallbacks. `CocoaClipboardReader` reads text, the custom document format, and TIFF/PNG images via `ImageService`. Each `ReadClipboard()` call creates a fresh reader that queries the current pasteboard state. |
 | **CocoaDialogService** | Message boxes, color picker, font picker, file open/save dialogs using native macOS panels. |
 | **CocoaImageService** | `CocoaImage` wraps `NSImage`, `CocoaImageFrame` retains the representation's `CGImageRef`, preserving its actual pixel format. Creates images from file, memory, or stream and exposes bitmap animation frames. `SaveToStream` encodes the first frame as PNG (also the `Unknown` default), BMP, GIF, JPEG, or TIFF. Unsupported formats, failed encoding and incomplete writes raise an error. Encoding is independent of remote filesystem injection. |
 | **CocoaAutomationService** | Exposes control-tree automation and routes IO commands to real `CocoaWindow` instances. Hosted and native-renderer variants use the same Cocoa input path with their respective automation tree implementations. |
@@ -217,7 +240,7 @@ connected renderer.
 
 `Mac/TUI/TuiCocoaController.mm` supplies `SetupTuiCocoaRenderer()` over the shared `TuiControllerBase`. The foreground executable initializes AppKit with prohibited activation, so the terminal retains focus and no Cocoa window is created. It owns TUI resource/input adapters and ordinary Cocoa image/clipboard services. The resource adapter exposes only TuiFont, size 1, while retaining style bits. The input adapter runs the 16 ms VlppOS TUI timer; each owner-thread cycle drains AppKit events without blocking and checks pasteboard changes, including while a hosted modal is open. Titles use sanitized UTF-8 OSC output because ordinary Console output is disabled during terminal takeover.
 
-CocoaInputService receives its callback service explicitly and registers its Carbon handler with the service instance as user data. CocoaClipboardService receives callback and image services explicitly; Submit and the TUI pump detect pasteboard change-count transitions through CheckForUpdates. The native Cocoa controller supplies its own services, and the terminal controller supplies its own, so clipboard and global shortcuts do not require GetOSXNativeController in TUI mode. Keyboard input itself comes from the terminal protocol, independently of Carbon global shortcut registration. Command delivery depends on terminal support; SGR mouse has no Command bit.
+CocoaInputService receives its callback service explicitly and registers its Carbon handler with the service instance as user data. CocoaClipboardService receives callback and image services explicitly; Submit, the Cocoa timer and the TUI pump detect pasteboard change-count transitions through CheckForUpdates. The headless Core calls PumpClipboardEvents through IGuiRemoteClipboardEventSource in its remote event loop and raises fallback notifications only while the fallback is selected. The native Cocoa controller supplies its own services, and the terminal controller supplies its own, so clipboard and global shortcuts do not require GetOSXNativeController in TUI mode. Keyboard input itself comes from the terminal protocol, independently of Carbon global shortcut registration. Command delivery depends on terminal support; SGR mouse has no Command bit.
 
 `Test_TuiControlTest` has no automation endpoint. It uses the imported TuiSkin pair and synchronized showcase resources, with hosted popups and fake TUI dialogs supplied by GacUI. Normal Hide/Close and Stop unwind the shared controller and restore the terminal. See the upstream [TUI provider design](../../GacUI/.github/KnowledgeBase/KB_GacUI_Design_TuiPlatformProvider.md) and [terminal SOP](../../GacUI/.github/Jobs/DebugTuiControlTestSop.md).
 
