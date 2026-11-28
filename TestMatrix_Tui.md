@@ -1,109 +1,129 @@
-# Test Matrix Card 2026-11-25T10:34:27.920Z
+# Test Matrix Card 2026-11-28T18:09:04.641Z
 
 ## Environment
 
 | Field | Value |
 | --- | --- |
-| Platform / application / commit / build configuration | macOS 26.5.2 arm64; Test_TuiControlTest built by the official scripts, iGac base bef1d87 with synchronized GacUI 9032411cf; default CMake configuration, VCZH_DEBUG_NO_REFLECTION. |
-| Terminal name / version / profile / viewport sizes | Terminal.app 2.15, Basic profile, SFMono-Regular 11; owned windows 115 and 184. Kitty 0.48.2, owned window 158. Main checks at 120×40, 80×25, restored 120×40; fresh startup also at 100×30. |
-| Input methods / desktop availability | Interactive foreground PTYs, raw CSI/SGR replay, Kitty send-text, live cell/ANSI capture, and System Events generated OS keys. Unlocked desktop; native screenshots inspected. No human physical-input claim. |
+| Platform / application / commit / build configuration | macOS 26.5.2 arm64; Test_TuiControlTest; iGac 4b2da51 plus current imported selection fix; official build.sh |
+| Terminal name / version / profile / viewport sizes | Kitty 0.48.2; isolated NONE configuration and owned remote-control sockets; fresh 100×30/80×25, normal 120×40, and resize/restoration |
+| Input methods / desktop availability | Kitty-generated keys, explicit terminal byte replay, live ANSI/cell capture; locked desktop prevents physical input and displayed-appearance verification |
 
 ## Test Matrix
 
-| Test Item | 1st |
-| --- | --- |
-| Build / resource generation / import / sync | 2026-11-25T15:34Z (final import → sync → build all exit 0; all 316 generated-file hashes unchanged) |
-| Unit tests | 2026-11-25T10:38Z |
-| Platform launch and terminal/input capabilities | 2026-11-25T13:46:01.908Z (passed; Terminal.app local Command limitation; Kitty retry passed) |
-| Startup, platform services and teardown | 2026-11-25T13:46:01.908Z (passed; unexposed provider cases verified by unit tests) |
-| Follow-up regression checks | 2026-11-25T13:32:09.559Z (passed; POSIX input limitations noted) |
-| List / TextList | 2026-11-25T11:18Z |
-| List / ListView | 2026-11-25T11:33Z |
-| List / TreeView | 2026-11-25T11:41Z |
-| List / BindableDataGrid | 2026-11-25T13:29:09.158Z (passed) |
-| Refresh List / TextList | 2026-11-25T12:08Z |
-| Refresh List / BindableTextList | 2026-11-25T12:08Z |
-| Refresh List / ListView | 2026-11-25T13:02Z |
-| Refresh List / BindableListView | 2026-11-25T13:02Z |
-| Refresh List / TreeView | 2026-11-25T11:49:29Z |
-| Refresh List / BindableTreeView | 2026-11-25T11:50:12Z |
-| Refresh List / BindableDataGrid | 2026-11-25T11:53:35Z |
-| Layout / Repeat / RepeatStack | 2026-11-25T12:56:30.123Z (passed) |
-| Layout / Repeat / RepeatFlow | 2026-11-25T12:56:30.141Z (passed) |
-| Layout / Repeat / SharedSize (RepeatFlow) | 2026-11-25T12:56:30.142Z (passed) |
-| Layout / Repeat / SharedSize (TextList) | 2026-11-25T12:56:30.142Z (passed) |
-| Layout / Responsive | 2026-11-25T13:12Z (passed) |
-| Control / Document Editor (Toolstrip) | 2026-11-25T12:56:30.142Z (passed; native state limitations noted) |
-| Control / TextBox / TextBox | 2026-11-25T11:36:48.195Z |
-| Control / TextBox / TextBox (No Tab) | 2026-11-25T11:36:48.195Z |
-| Control / TextBox / Document | 2026-11-25T11:38:51.981Z |
-| Control / TextBox / Document (No Tab) | 2026-11-25T11:41:30.572Z |
-| Control / Embedded Controls | 2026-11-25T11:42:36.973Z |
-| Misc / Localization | 2026-11-25T11:43:31.604Z |
-| Compact dialog and form layout checks | 2026-11-25T13:32:09.560Z (passed) |
-| Misc / Dialogs / MessageDialog | 2026-11-25T11:48Z (pass; en-US+zh-CN, 7 sets/16 outputs, 5 icons, 3 defaults, CJK title/multiline, 80x25+120x40 native screenshots) |
-| Misc / Dialogs / ColorDialog | 2026-11-25T12:32:27.472Z (passed; typed values and all three tracker drags) |
-| Misc / Dialogs / FontDialog | 2026-11-25T11:50Z (pass; en-US+zh-CN accept/reopen/changed-cancel, all four effects with display-cell coordinates, nested color; settled 80x25 screenshot confirms full dialog inside viewport) |
-| Misc / Dialogs / Open/Save FileDialog | 2026-11-25T12:40:21.372Z (passed; path selection semantics) |
-| Misc / DatePicker | 2026-11-25T11:45:32.560Z |
-| Window Manager | 2026-11-25T13:15:12.793Z (passed; terminal input limits noted) |
-| Live palette and clipping regression | 2026-11-25T13:46:01.908Z (passed; retained content and undo/redo) |
-| Exit | 2026-11-25T13:09:43.898Z (passed) |
-| Packaged tutorial checks (when requested) |  |
-| Linux/macOS legacy-terminal and Kitty comparison (when applicable) | 2026-11-25T13:46:01.908Z (complete; native input limitations preserved) |
+Timestamps are UTC attempt start times. Completed cells cover the available checks detailed below; they do not claim the separately listed unavailable physical or programmatic operations.
+
+| Test Item | 1st | 2nd |
+| --- | --- | --- |
+| Build / resource generation / import / sync | 2026-11-28T20:14:01.436Z | 2026-11-28T21:10:41.823Z |
+| Unit tests | 2026-11-28T18:15Z | |
+| Platform launch and terminal/input capabilities | 2026-11-28T18:27:03Z | |
+| Startup, platform services and teardown | 2026-11-28T19:07:24.705Z | |
+| Follow-up regression checks | 2026-11-28T19:54:00.976Z X | 2026-11-28T20:31:37.877Z (fixed) |
+| List / TextList | 2026-11-28T18:30:47Z X | 2026-11-28T20:30:57.927Z |
+| List / ListView | 2026-11-28T19:40:24.710Z | |
+| List / TreeView | 2026-11-28T19:47:14.463Z | |
+| List / BindableDataGrid | 2026-11-28T19:54:00.976Z X | 2026-11-28T20:31:37.877Z (fixed) |
+| Refresh List / TextList | 2026-11-28T18:57:15.050Z | |
+| Refresh List / BindableTextList | 2026-11-28T18:57:15.050Z | |
+| Refresh List / ListView | 2026-11-28T19:02:21.493Z | |
+| Refresh List / BindableListView | 2026-11-28T19:02:21.493Z | |
+| Refresh List / TreeView | 2026-11-28T18:57:15.050Z | |
+| Refresh List / BindableTreeView | 2026-11-28T18:57:15.050Z | |
+| Refresh List / BindableDataGrid | 2026-11-28T19:02:21.493Z | |
+| Layout / Repeat / RepeatStack | 2026-11-28T19:05:21Z | |
+| Layout / Repeat / RepeatFlow | 2026-11-28T19:05:21Z | |
+| Layout / Repeat / SharedSize (RepeatFlow) | 2026-11-28T19:05:21Z | |
+| Layout / Repeat / SharedSize (TextList) | 2026-11-28T19:05:21Z | |
+| Layout / Responsive | 2026-11-28T20:09:39Z | |
+| Control / Document Editor (Toolstrip) | 2026-11-28T19:30Z | 2026-11-28T21:12:22.713Z |
+| Control / TextBox / TextBox | 2026-11-28T19:30:15.114Z | |
+| Control / TextBox / TextBox (No Tab) | 2026-11-28T19:30:15.114Z | |
+| Control / TextBox / Document | 2026-11-28T19:30:15.114Z | 2026-11-28T20:37:03.925Z |
+| Control / TextBox / Document (No Tab) | 2026-11-28T19:30:15.114Z | 2026-11-28T20:37:03.925Z |
+| Control / Embedded Controls | 2026-11-28T20:20Z | |
+| Misc / Localization | 2026-11-28T19:34:15.745Z | |
+| Compact dialog and form layout checks | 2026-11-28T20:15:34.307Z | |
+| Misc / Dialogs / MessageDialog | 2026-11-28T20:15:34.307Z | |
+| Misc / Dialogs / ColorDialog | 2026-11-28T20:15:34.307Z | 2026-11-28T20:28:01.831Z |
+| Misc / Dialogs / FontDialog | 2026-11-28T20:15:34.307Z | 2026-11-28T20:28:01.831Z |
+| Misc / Dialogs / Open/Save FileDialog | 2026-11-28T20:17:38.011Z | |
+| Misc / DatePicker | 2026-11-28T19:34:28.420Z | |
+| Window Manager | 2026-11-28T19:57:23.867Z | |
+| Live palette and clipping regression | 2026-11-28T19:58:27.970Z | 2026-11-28T21:01:12.703Z |
+| Exit | 2026-11-28T19:07:24.705Z | |
+| Packaged tutorial checks (when requested) | | |
+| Linux/macOS legacy-terminal and Kitty comparison (when applicable) | | |
 
 ## Observations and Limitations
 
-All evidence below is under `<iGac repo>/build/rpXPlat-20261125/`. The full per-action captures remain there; this card consolidates completed checks and supersedes earlier partial progress notes. Timestamps for three Refresh rows were corrected from draft estimates to capture modification times.
+### Build, input and lifecycle
 
-- Official import/sync/build passed, including the final ordered run after the native color correction. GacUI UnitTest passed 97/97 files and 2019/2019 cases. After upstream rebase, the targeted TUI provider/showcase/theme regression passed 3/3 files and 35/35 cases. Evidence: `import-resumed.log`, `sync-resumed.log`, `build.log`, `unit-test.log`, `upstream-unit-regression.log`.
-- Foreground launch retained terminal input. Unsupported TUI `--hosted`, `--unblock`, and renderer-only `--port` each returned exit 1 with the expected explanation (`tui-invalid-launch-options.json`). Fresh 100×30 and 80×25 first layouts matched the terminal. Hosted windows/dialogs, asynchronous file enumeration, external pbcopy/pbpaste, caret blinking, resizing, clipping and normal restoration passed.
-- TextList passed fresh 0–9 and 0–19 datasets, Text/Check/Radio behavior, independent Dummy checks/exclusive radios, exact positional odd/even removal, continuing counter after Clear, two source rotations, selection, scrolling and viewport retention. ListView retained the complete original records in both panes across all six requested views, each intentionally falling back to Detail; source rotation, column resizing, scrolling and compact layout passed. TreeView exercised all four roots and original children in both panes, keyboard/mouse selection, expansion, source rotation and resize. Evidence: `tui-textlist-*`, `tui-listview-*`, `tui-tree*`.
-- DataGrid passed five original records, default filter counts 3/4/2/5, changed inclusive date bounds and empty-range behavior, sorting with stable equal-date ties, all five column editors and reopen/retention. Name/Website caret and Shift selection worked; Up/Down left those editors unchanged. Combo boundary/navigation changes did not commit before Enter/mouse. Header drag resized the preceding column, 80-column horizontal scrolling reached Website, and all 25 hovered/selected cells retained complete normal separator backgrounds/intersections. All six fallback views, DataGrid reentry, source rotations and palette refresh retained edits. Evidence: `tui-grid-root-bound-assertions.json`, `tui-grid-editor-keys.json`, `tui-grid-separators.json`, `tui-grid-root-*`, `datagrid-sort-tie-*`.
-- All seven Refresh pages passed binding/readback, direct glyph changes, Name/Title mappings and tree mutations. Both ListView variants and BindableDataGrid passed exact DataColumn cycles `[0,1,2] → [1,1,2] → [1,1] → [0,1] → [0,1,2]`, including duplicate projections, and the four header cycles. Main/SubColumn mutations, grid edit persistence, six view requests, scrolling and 120/80/restored geometry passed. Evidence: `refresh-*`, `tui-refresh-*`.
-- All four Repeat pages passed 42 fresh-controller assertions: exact odd/even survivors, Clear/Add ten–nineteen, Reset preserving rows, appended zero–nine, 60 long-name items, scrolling to fifty-nine, tab/resize retention. RepeatFlow widths varied; SharedSize widths were equal and shrank back to seven cells after long labels were cleared. SharedSize text labels remained anchored. Horizontal tracker steps 0–10 filled progress 0–99 cells at 120 columns (0–59 at 80); vertical steps 0–5 left progress unchanged. Scroll/tracker drag and Home/End bounds passed at both sizes and after restoration. Evidence: `tui-root-repeat-complete.json`, `tui-root-tracker-steps.json`, `tui-root-repeat-scroll-ranges.json`.
-- Responsive View/Stack/Group passed all 4/7/4 levels in both directions with `RESP_AUDIT` retained at 120×40 and 80×25. Evidence: `audit-responsive-*`.
-- Toolstrip document coverage included fixture text/two images, command routes for clipboard/selection/undo/redo/modes, all four effects and three alignments, TuiFont sizes, RGB fields/trackers, color cancel/accept, hyperlinks/Preview/removal, image insertion and private/RTF/HTML export. Private overwrite cancel/accept and fresh-process reopen passed. Both browser editors cross-opened the TUI private file with all eight styles and three image payloads unchanged; the inserted 123×456 image decoded to the expected pixels after its original path became unavailable. Evidence: `tui-root-results.json`, `tui-gui-cross-audit.json`, `tui-image-pixel-audit.json`, `tui-root-fresh-process-private-reopen.txt`.
-- TextBox, No Tab, Document and Document No Tab preserved all independent originals/Unicode markers through selection replacement, clipboard, undo/redo, scrolling, navigation, font request 1→6→1, and both viewport sizes. Native Terminal-generated Tab inserted one U+0009; pasted tab-X cases with empty/a/abc/abcd/CJK/emoji prefixes reached columns 4/4/4/8/4/4. No Tab pages traversed focus without inserting a tab. A first 65-line wide Unicode paste immediately exposed the final caret without a corrective key/resize. Caret blink at interior/end positions and native display/CJK/emoji clipping were inspected. Evidence: `tui-root-results.json`, `terminal-root-generated-input.jsonl`, `tui-caret-wide-paste.json`, `tui-root-final-native-display.png`.
-- Embedded controls retained the four-row table; combo selection changed to RemoteProtocolTest, RIGHT NOW opened the exact Pretend message, and surrounding selection/scroll/wrap passed. Localization en-US→zh-CN→en-US updated all 12 labels and three dollar-containing sentences without changing stored values, and propagated to Dialogs. POSIX date/number formatting intentionally remained en-US. DatePicker retained four independent selections including 2024-02-29 and 2023-12-31→2024-01-01, with year/month navigation, popup dismissal and compact layout. Evidence: `embedded-*`, `localization-*`, `date-*`, `tui-root-results.json`.
-- MessageDialog covered seven button sets, 16 exercised results including all nine outputs, five icons and three default positions, English/Chinese title/body, CJK/emoji and multiline content. Color accepted/reopened RGB 12/34/56, reached each tracker endpoint 0/255, and preserved colors on cancel. Font covered four effects, nested color, reopen/cancel and compact full/simple forms. Open/Save covered all six fields/nine options, single/multiple selection, missing/empty/invalid-directory validation, overwrite cancel/accept, PromptCreateFile cancel/accept and zh-CN. A picker returns the selected path; it does not create a file. All dialogs/forms were inspected at 120/80/restored sizes, including repositioning a retained picker by its title bar. Evidence: `native-agent/dialog-*`, `native-agent/file*`, `tui-root-{invalid-directory-validation,create-file-confirmation,create-file-selected-result}.txt`.
-- Window Manager child/grandchild move, resize, activation, overlap, clipping, frame toggles and exposed repaint passed. Disabled main frame options stayed unavailable. Raw SGR separately verified delivered Left/Middle/Right down/up, movement/double-click, both wheel axes and modifiers. Mouse4/5 were not delivered, and SGR has no Super bit; these are not passed native-button claims. Local Ctrl+Q and the independent Carbon F8 chord passed through actual OS event delivery; the Terminal/Kitty Command difference is retained below.
-- All six palettes passed mouse and Tab/Enter at 120/80/restored sizes with exactly one selected radio and restored SkyBlue. Pink/Emerald/SkyBlue refreshes retained live child/grandchild windows, expanded trees, edited grid state, independent text fields, document text and undo/redo. ANSI cells verified focus bold/underline for buttons, check/radio, combos and tabs, menu hover underline, borderless content/date popups and preserved actual menu borders. Evidence: `tui-palette-mouse-keyboard.json`, `tui-live-palette-retention.json`, `tui-focus-styles.json`, `tui-root-wm-*`.
-- All six direct/queued Hide/Close/Stop paths ran in fresh processes after dialog/page interaction and exited 0. Each Hide/Close first canceled with one invocation/query and zero ready notifications, then accepted. Full before/after termios matched; alternate screen, cursor and mouse modes were restored, and a unique shell command succeeded each time. Evidence: `tui-exit-complete.json` and `exit-*` captures.
-- Unexposed operations are explicitly covered by provider/showcase unit cases: pre-Show nonpainting, arbitrary SkinItems collection mutation, one-action queued refresh with open popup/dialog, selected identity, explicit tab interval eight, caption variants, main-close interception while a modal is open, reentrant close/listener removal, geometry/cache cases and notification order. These are not claimed as live UI setters. Standalone Alt overlays, key-release-dependent Space activation and SGR Super/extra buttons remain POSIX limitations; Enter activation passed. There is no custom-color palette in the fake color dialog, and TuiFont is the sole TUI family.
-- Packaged Win32 tutorial execution was not requested by this macOS job; its row remains blank. Windows/Linux, physical hardware input and a transported native semantic accessibility tree are outside this run.
+- The final required import → syncProj → build sequence returned 0 for every step, finishing 2026-11-28T21:22:06.970Z after both source fixes. Evidence: `<iGac repo>/build/rpXPlat-20261128/workarea-final-build.json`.
+- Provider 22/22, editor keyboard 193/193, grid cell editor 4/4 and showcase 1/1 passed. Provider coverage includes pre-Show painting, requested/physical viewport geometry, tabs at intervals four/eight, scalar clipping, label caching, title-bar border variants, palette/separators, modal close interception, reentrant close/listener removal and normal teardown. Programmatic cases absent from the showcase UI are distinguished from interactive checks. Logs: `<iGac repo>/build/rpXPlat-20261128/gacui-selection-tui-after.log`, `<iGac repo>/build/rpXPlat-20261128/gacui-selection-key-after.log`, `<iGac repo>/build/rpXPlat-20261128/gacui-selection-grid-after.log`, `<iGac repo>/build/rpXPlat-20261128/gacui-showcase-unit.log`.
+- All six fresh normal exit paths passed: direct/queued Hide/Close with cancellation then acceptance, and both Stop buttons. The canceled request advances query once without ready/stop; accepted exit restores terminal state and permits a new shell command. Runs include 100×30, 80×25 and 120×40, opened/dismissed modal dialogs and exact termios/ANSI restoration. Evidence: `<iGac repo>/build/rpXPlat-20261128/exit-asserted-2026-11-28T19-07-24.705Z/summary.json`.
+- The launcher's invalid TUI `--unblock`, `--hosted` and renderer-only port flags were rejected before launch. TUI remains a foreground executable with no HTTP/remote Core.
+- Kitty-generated Ctrl+Q and Ctrl+Alt+Super+Q delivered their exact local shortcut dialogs. Carbon registration is separately reflected in the canonical Command global-shortcut label. SGR replay asserted Left/Middle/Right down/up, modifier readouts, movement and both wheel axes; it does not establish native mouse hardware or Super delivery. Evidence: `<iGac repo>/build/rpXPlat-20261128/window-asserted-2026-11-28T19-57-23.867Z/result.json`.
+
+### Lists and layout
+
+- TextList passed fresh 0–9/Clear, fresh 0–19, exact positional odd/even removal, independent source rotation, continued numbering after Clear, Text/Check/Radio modes, independent Dummy checks and exclusive Dummy radios. The final six-check selection suite verified keyboard movement, offscreen retention, last item, 80×25/120×40 and tab return: `<iGac repo>/build/rpXPlat-20261128/textlist-retention-2026-11-28T20-30-57.927Z/`. Earlier fresh datasets and mode captures are `<iGac repo>/build/rpXPlat-20261128/tui-textlist-two-result.json`, `<iGac repo>/build/rpXPlat-20261128/tui-textlist-even-result.json`, and `<iGac repo>/build/rpXPlat-20261128/tui-combo-radio-dummies-after.txt`.
+- ListView checked all 29 complete four-field records in both panes, each effective Detail view, independent source rotation, full filename access, column sizing, selection and narrow scrolling: `<iGac repo>/build/rpXPlat-20261128/list-supplement-2026-11-28T19-40-24.710Z/`. TreeView checked all four roots and exact 6/4/4/4 children in both panes, collapse/expand/navigation/selection, source rotation and retention: `<iGac repo>/build/rpXPlat-20261128/list-supplement-2026-11-28T19-47-14.463Z/`.
+- Grid date filters passed default, inclusive/equal/reversed boundaries; all five headers passed three-phase stable sorting. The rebuilt application then passed 60 editor/geometry checks: all column editors, reopen/model persistence, collapsed/expanded combo navigation and commit boundaries, single-line selection with Up/Down, separators, view requests, source rotation, resize and retention. Evidence: `<iGac repo>/build/rpXPlat-20261128/grid-asserted-2026-11-28T19-37-52.264Z/`, `<iGac repo>/build/rpXPlat-20261128/grid-asserted-2026-11-28T19-38-35.637Z/`, `<iGac repo>/build/rpXPlat-20261128/grid-asserted-2026-11-28T20-31-37.877Z/`.
+- All seven Refresh List pages passed their mutations, data/template mapping, source separation, view/header cycles and retention. Four pages completed 101 checkpoints; the corrected remaining three completed 77: `<iGac repo>/build/rpXPlat-20261128/tui-refresh-asserted-2026-11-28T18-57-15.050Z/` and `<iGac repo>/build/rpXPlat-20261128/tui-refresh-asserted-2026-11-28T19-02-21.493Z/`.
+- All four Repeat pages passed 42 checkpoints, including exact add/remove sequences, counters, 60-item content, width/scroll/selection and tab retention: `<iGac repo>/build/rpXPlat-20261128/tui-repeat-2026-11-28T19-05-21Z/`. Scroll trackers separately passed endpoint/drag/Home/End/progress checks at three sizes: `<iGac repo>/build/rpXPlat-20261128/tui-scroll-2026-11-28T19-07-58Z/`.
+- Responsive passed all 30 intermediate transitions, boundaries, group counts and Unicode marker migration: `<iGac repo>/build/rpXPlat-20261128/tui-responsive-intermediate-2026-11-28T20-09-39Z/`.
+
+### Editors and persistence
+
+- The four TextBox/Document pages passed 82 checks for external Unicode clipboard, exact caret/range edits, independent fields, undo/redo, literal tabs/wide text, No Tab traversal, font metadata with cell height one and retention: `<iGac repo>/build/rpXPlat-20261128/editors-asserted-2026-11-28T19-30-15.114Z/`. Both Document pages additionally passed fixed-pane growth/scroll checks and 16 relative-pane checks with 40 wrapped Unicode lines, first/last access at both sizes, independent Archer/fixed peers and size changes: `<iGac repo>/build/rpXPlat-20261128/tui-document-both-2026-11-28T20-34-04Z/` and `<iGac repo>/build/rpXPlat-20261128/document-relative-2026-11-28T20-37-03.925Z/`.
+- Embedded Controls selected the actual RPT combo option, activated RIGHT NOW and checked the exact `Pretend to be starting!` modal, then exercised navigation, scrolling, selection and compact/tab retention. Captures: `<iGac repo>/build/rpXPlat-20261128/tui-embedded-combo-rpt.txt`, `<iGac repo>/build/rpXPlat-20261128/tui-embedded-rpt-right-now.txt`, `<iGac repo>/build/rpXPlat-20261128/tui-embedded-rpt-retained.txt`.
+- Toolstrip passed four style toggle/restore pairs, both color accept/cancel paths, font cancel, four alignments, Preview/Selectable mutation rejection, Editable replacement, hyperlink cancel/create/edit/activation/removal, all four file-picker cancellations and compact cancellation. Current suites: `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T20-36-16.371Z/`, `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T20-39-09.130Z/`, `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T20-39-38.515Z/`, `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T20-41-25.289Z/`.
+- Image insertion/delete/undo asserted three → two → three actual exported images. A private reload after removing the original path displayed exactly `[Image, 123 x 456]`; a fresh TUI process retained all three images and dimensions. Evidence: `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T20-46-51.487Z/`, `<iGac repo>/build/rpXPlat-20261128/tui-cross-ui-fresh-result.json`. Both GUI cross-opens and reverse fresh TUI reloads passed after List/palette changes. All five private/HTML pairs retained the complete eight-style catalog, text/alignment, three image metadata records and identical decoded RGBA; evidence: `<iGac repo>/build/rpXPlat-20261128/cross-ui-pixel-audit.json`.
+- Private-format fixture audit retained all eight style definitions, including unused styles, effective formatting/alignment and both original image dimensions/pixels. Native serialization changes PNG encoding to BMP, so decoded RGBA is compared instead of requiring identical encoded bytes: `<iGac repo>/build/rpXPlat-20261128/tui-persistence-pixel-audit.json`.
+
+- Actual document overwrite Cancel preserved both the document and existing bytes; acceptance wrote the changed text. Modify/reload, another filename, actual RTF/HTML exports, export SelectAll verified by Delete/Undo, and independent Toolstrip/TextBox marker retention all passed six additional checks: `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T21-01-21.809Z/summary.json`.
+
+- RTF/HTML data audit confirmed Unicode, both embedded PNG payloads, natural 1250×500 / 256×256 pixels and authored display dimensions 220×88 / 220×220: `<iGac repo>/build/rpXPlat-20261128/tui-rtf-pixel-audit.json`. The TUI does not display the Modified property; native write completion followed by NotifyModificationSaved and unchanged export modification state were checked in the shared synchronous handlers, separately from visible export/selection behavior.
+
+- The isolated Toolstrip clipboard run passed six exact checks: external Copy/Cut, Paste once at a new caret, Undo/Redo, external Unicode pbcopy input and Delete/Undo. Evidence: `<iGac repo>/build/rpXPlat-20261128/toolstrip-asserted-2026-11-28T21-12-22.713Z/summary.json`. Clipboard ownership was serialized with native/browser checks.
+
+### Dialogs, window management and palettes
+
+- Localization and all four independent date values passed both locales, leap February, month/year boundaries and compact retention: `<iGac repo>/build/rpXPlat-20261128/misc-full-2026-11-28T19-34-15.745Z/`, `<iGac repo>/build/rpXPlat-20261128/misc-full-2026-11-28T19-34-28.420Z/`.
+- The complete dialog suite recorded 143 checks, including 102 message cases covering both locales, seven button sets, all nine outputs, default positions and five icons; Color RGB acceptance/reopen/cancel; and simple/full Font effects, fixed terminal metrics and nested color cancellation: `<iGac repo>/build/rpXPlat-20261128/misc-full-2026-11-28T20-15-34.307Z/`. Seven supplemental checks verified all three one-row tracker handles, drag/keyboard endpoints 0/255 and nested font color acceptance/cancellation in both locales: `<iGac repo>/build/rpXPlat-20261128/misc-full-2026-11-28T20-28-01.831Z/`.
+- All 24 FileDialog checks passed asynchronous known-directory enumeration, filters, single/multiple exact selection, navigation, invalid/missing paths, create/overwrite accept/cancel, default extension, Chinese prompts and compact operation: `<iGac repo>/build/rpXPlat-20261128/files-asserted-2026-11-28T20-17-38.011Z/`. These path-picker checks do not claim file writes; actual document writes are checked separately.
+- A 76-case artifact audit verified natural-width centered message actions, right-aligned Color/Font/File actions and exactly one blank action row, including multiline file validation: `<iGac repo>/build/rpXPlat-20261128/compact-layout-audit.json`.
+- Child/grandchild creation, movement, resize, activation, overlap, close/repaint and all seven enabled frame options passed at both sizes; disabled main-frame options remained unchanged: `<iGac repo>/build/rpXPlat-20261128/window-asserted-2026-11-28T19-57-40.788Z/`. Six palette choices plus SkyBlue restoration passed by mouse and keyboard at 120×40, 80×25 and restored 120×40, with exclusive radio state and two retained editor undo histories: `<iGac repo>/build/rpXPlat-20261128/window-asserted-2026-11-28T19-58-27.970Z/`. An additional 17-check run retained TextList selection/scroll, both expanded trees, grid sorting/column width and both editor undo histories across Pink/Purple/SkyBlue and compact/restored viewports: `<iGac repo>/build/rpXPlat-20261128/palette-retention-2026-11-28T21-01-12.703Z/`.
+
+### Unavailable or excluded checks
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Physical terminal keyboard/mouse/IME, displayed font/color/caret appearance | | Locked desktop; generated Kitty input and captured ANSI are reported separately. |
+| Physical Carbon global-hotkey activation and left/right Command release orders | | Registration/canonical labels and local Kitty chords were observable; physical OS input was unavailable. |
+| Native mouse buttons four/five or mouse Super from the terminal | | Current terminal delivery did not expose these; SGR replay covers only its representable payload. |
+| Physical Apple Terminal versus Kitty comparison | | Actual Terminal inspection failed; see comparison below. |
+| Interactive interval-eight tabs, short/empty/CJK child titles, observable SkinItems edits or queued refresh during a modal | | No showcase UI exposes these settings. Deterministic provider/showcase cases supply the stated programmatic coverage. |
+| Message form explicit blank-line entry | | Its input is a single-line textbox. Multiline file prompts and provider geometry are covered separately. |
+| Fake color custom-palette persistence and inert fake file options | | Not implemented by the shared fake services, as explicitly documented by the SOP. |
+| Packaged tutorial checks | | Not requested; the referenced packaged target is Win32. |
 
 ## Issues Found and Fix
 
-- No TUI application-source defect was established. Initial SGR failures came from stale layout coordinates, counting CJK/supplementary text as one cell, or clicking dialog padding instead of the handle. Fresh display-cell coordinates resolved RGB tracker dragging, filter bounds, grid editing and the child Close hit target.
-- A retained file picker appeared clipped after shrinking. Moving the existing dialog into the smaller viewport exposed the complete picker/footer; this was retained position, not minimum-size failure (`native-agent/file3-80-moved.png`).
-- Terminal.app AppleScript capture retains stale off-viewport columns after a shrink. Physical-width trimming and native screenshots resolved the capture ambiguity; the Kitty retry remains recorded below.
-- An earlier interrupted TUI run and stale shell result were rejected as exit evidence. All six final paths use unique fresh-process exit tags, before/after termios and usable-shell assertions. No forced shutdown is counted as a normal exit.
+The grid test exposed a shared single-line editor defect: Up/Down collapsed a forward or reversed selection, so replacement inserted beside text instead of replacing the range. The existing no-effect test covered only collapsed carets, which explains why earlier Windows checks did not detect it. `<GacUI repo>/Source/Controls/TextEditorPackage/GuiDocumentCommonInterface.cpp` now consumes vertical keys before caret/selection movement in single-line mode. The existing keyboard regression now asserts both range directions and replacement text. It failed before the change and passes after it; the rebuilt TUI's full 60-check grid run also passes. Only this source fix is marked `(fixed)`.
+
+Earlier failures from stale popup targets, fractional/cross-viewport coordinates, hidden compact Ribbon groups, insufficient scrolling, PNG-versus-BMP byte comparison and long clipped image labels were helper errors. Corrected current suites are identified above; their original captures remain in the ignored evidence directory. One early RTF export aborted with `vl::Error`; three later fresh exports passed. This did not meet the job's threshold of more than one failure in up to five attempts; the original failure remains recorded, without an unobserved source fix.
 
 ## Terminal Comparisons
 
-### Terminal comparison local Command shortcut
+### Terminal comparison local shortcut and native input availability
 
 | Field | Required evidence |
 | --- | --- |
-| Host / build / configuration | macOS 26.5.2 arm64, same current Test_TuiControlTest build, 120×40. |
-| Legacy terminal attempted first | Terminal.app 2.15, Basic, SFMono-Regular 11; current Option/Command profile bindings retained. |
-| Operation and expected result | Window Manager; System Events Ctrl+Q and Ctrl+Option+Command+Q; require exact local shortcut dialogs. |
-| Legacy result | Ctrl+Q passed. Ctrl+Option+Q delivered the same 0x11 byte as Ctrl+Q; Ctrl+Option+Command+Q delivered no TUI bytes and no requested dialog. |
-| Kitty retry after failure | Kitty 0.48.2 with backend-requested keyboard disambiguation; the same OS Ctrl+Option+Command+Q opened exactly You pressed Ctrl+Alt+Win+Q!; dismissal and ordinary input passed. |
-| Conclusion | The local Command chord works in the tested Kitty session only. Separately, actual Ctrl+Shift+Option+Command+F8 while hosted FCT had focus reached both background TUIs, proving Carbon delivery independently of terminal bytes. |
-| Evidence / cleanup | `<iGac repo>/build/rpXPlat-20261125/tui-root-native-*`, `tui-grid-root-native-*`, and `terminal-root-generated-input.jsonl`. Generated OS events, not human physical input. Owned sessions are closed during final cleanup. |
-
-### Terminal comparison compact cell capture
-
-| Field | Required evidence |
-| --- | --- |
-| Host / build / configuration | Same macOS build and application; 120×40→80×25→120×40. |
-| Legacy terminal attempted first | Terminal.app 2.15, owned window 115, then independent window 184. |
-| Operation and expected result | Shrink while viewing list/grid/dialog content; capture exactly the current viewport and inspect complete glyphs/usable controls. |
-| Legacy result | AppleScript contents retained old columns beyond 80, making the untrimmed capture unreliable. This was a capture limitation; native screenshots and display-cell trimming later showed usable content. |
-| Kitty retry after failure | Kitty 0.48.2 remote screen/ANSI capture and cell-size resize produced bounded 80-column content; list/grid/editor and retained-state checks passed. |
-| Conclusion | Both terminal displays were usable for the inspected checks. Kitty supplied reliable bounded captures; Terminal.app's untrimmed AppleScript output must not be used as physical viewport evidence. |
-| Evidence / cleanup | `<iGac repo>/build/rpXPlat-20261125/tui-terminal-80.txt`, `tui-listview-kitty-*`, `tui-grid-root-*`, `tui-root-final-native-display.png`, and compact dialog PNGs. Only owned sessions are closed. |
-
-- Final cleanup stopped the two leftover TUI processes, their owned brokers and Kitty, separately from the six successful normal-exit tests. Terminal retained window objects 115, 184 and 534 after their owned processes exited; close attempts during the locked session did not remove them. User Terminal window 43 was preserved. No TUI application, broker or verification HTTP listener remained.
+| Host / build / configuration | macOS 26.5.2 arm64; current Test_TuiControlTest; official build; 100×30, 80×25, 120×40 |
+| Legacy terminal attempted first | Apple Terminal 2.15; existing window 40 belongs to the user's active Codex session, not this test. |
+| Operation and expected result | Obtain an owned terminal and native shortcut/mouse input; then compare exact local/global responses. |
+| Legacy result | System Events inspection returned -1719 in the locked session. No keystrokes were injected into the user's window. |
+| Kitty retry after failure | Kitty 0.48.2, isolated NONE profile/private sockets; generated Ctrl+Q and Ctrl+Alt+Super+Q produced exact local dialogs; byte replay and cell inspection completed the recorded page checks. |
+| Conclusion | Physical legacy-terminal comparison unavailable. Kitty-generated local input succeeded; it does not establish physical global input or displayed colors. |
+| Evidence / cleanup | `<iGac repo>/build/rpXPlat-20261128/window-asserted-2026-11-28T19-57-23.867Z/`; final cleanup at 2026-11-28T21:26:43.085Z left no test apps or test protocol/helper listeners. Owned palette terminals and remaining browser/helper processes were stopped. Evidence: `<iGac repo>/build/rpXPlat-20261128/final-palette-cleanup.json` and `<iGac repo>/build/rpXPlat-20261128/final-process-cleanup.json`. |

@@ -1,43 +1,70 @@
-# Test Matrix Card 2026-11-25T10:34:27.920Z
+# Test Matrix Card 2026-11-28T18:09:04.641Z
 
 ## Test Matrix
 
+macOS 26.5.2 arm64; current platform Core over MiniHTTP; Playwright WebKit 26.0. Chromium supplements permitted clipboard and native CDP touch/composition checks. These are native-Core browser-renderer results, not Wasm results. Timestamps are UTC attempt starts.
+
 | Test Item | 1st |
 | --- | --- |
-| Build / resource generation / import / sync | 2026-11-25T10:37:13.925Z |
-| [macOS][`/RPT`][`/MiniHttp`] | 2026-11-25T10:39:56.092Z |
-| [macOS][`/FCT`][`/MiniHttp`] | 2026-11-25T12:37:12.356Z (passed) |
-| [macOS][`/RVMT`][`/MiniHttp`][Native `RemotingTest_RvmHost` over network] | 2026-11-25T10:37:25.743Z |
-| [macOS][`/RVMT`][`/MiniHttp`][Native `RemotingTest_RvmHost` over stdio `/Cli:<command>`] | 2026-11-25T10:39:18.830Z |
-| [macOS][`/RVMT`][`/MiniHttp`][GacJS browser host `?rvmhost`] | 2026-11-25T10:39:23.552Z |
-| [macOS][`/RVMT`][`/MiniHttp`][GacJS Node `cli.js` over network] | 2026-11-25T10:39:33.370Z |
-| [macOS][`/RVMT`][`/MiniHttp`][GacJS Node `cli.js` over stdio `/Cli:<command>`] | 2026-11-25T10:39:42.791Z |
+| Build / resource generation / import / sync | 2026-11-28T18:09:04.641Z |
+| [macOS][`/RPT`][`/MiniHttp`] | 2026-11-28T19:25:45.500Z |
+| [macOS][`/FCT`][`/MiniHttp`] | 2026-11-28T19:50:07.448Z |
+| [macOS][`/RVMT`][`/MiniHttp`][Native `RemotingTest_RvmHost` over network] | 2026-11-28T19:26:14.033Z |
+| [macOS][`/RVMT`][`/MiniHttp`][Native `RemotingTest_RvmHost` over stdio `/Cli:<command>`] | 2026-11-28T19:26:27.601Z |
+| [macOS][`/RVMT`][`/MiniHttp`][GacJS browser host `?rvmhost`] | 2026-11-28T19:26:36.251Z |
+| [macOS][`/RVMT`][`/MiniHttp`][GacJS Node `cli.js` over network] | 2026-11-28T19:26:50.746Z |
+| [macOS][`/RVMT`][`/MiniHttp`][GacJS Node `cli.js` over stdio `/Cli:<command>`] | 2026-11-28T19:27:04.484Z |
 
-## Verification evidence
+## Preparation and lifecycle evidence
 
-All evidence below is retained under <iGac repo>/build/rpXPlat-20261125/. This card records macOS browser runs against native Core over MiniHTTP; it does not claim Wasm, Windows/Linux or physical-device coverage.
+- GacJS import → codegen → build → test completed at 2026-11-28T18:13:42.370Z: 282 tests across 11 packages passed. The Windows-only protocol E2E phase reported its expected macOS skip. The platform's final import → syncProj → build returned 0 for every step after both source fixes, finishing at 2026-11-28T21:22:06.970Z; evidence: `<iGac repo>/build/rpXPlat-20261128/workarea-final-build.json`.
+- RPT passed initial UI, local shortcut dialogs, complete mouse/modifier payloads, exact three grid rows/Clear, modal dismissal, renderer closure/replacement, concurrent takeover, detached-input rejection, normal exit and fatal handling. Evidence: `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-25-45.500Z/summary.json`.
+- Each of the five RVM host modes passed Unicode RPC, second-host rejection, replacement/takeover/detached input, normal exit, idle host loss and an actually blocked RPC. Network blocked cases retained positive socket queues, browser-host routes were held, and stdio hosts were suspended with an outstanding requester operation. The browser host page stayed alive while renderers were replaced. Stdio command quoting included a host filename containing spaces.
+- Fatal runs asserted the exact single outbound Core error packet, one browser error, nonzero Core termination, visible error mask, hidden success mask and no reconnect. WebKit's uncaught exception string adds `Error: `; wire payload and mask retain the exact unprefixed message.
 
-- GacJS import, code generation, build and yarn test --concurrency 1 passed. After the observed menu race was fixed, all eight current BrowserEditing cases passed and build/test passed again. Repeated generation produced identical hashes. Evidence: gacjs-*.log and browser-editing logs.
-- WebKit 26.0 passed all five RVM host modes: Unicode RPC, second-host rejection, renderer replacement and concurrent takeover, clean shutdown, and both idle-next-call and blocked-delivery host loss. Network loss completed at approximately five seconds; stdio unblocked in 53–60 ms. Each failure produced the exact Core-authored error. Native/Node stdio commands preserved quoted paths containing spaces; Node included --no-warnings, and owned children were reaped on normal shutdown. Evidence: webkit-rvm-*-result.json.
-- RPT passed initial UI, Home marker, shortcut dialogs, 100 mouse/modifier/double-click/wheel cases before and after takeover, all three complete grid rows and Clear, embedded document modal, state continuity, visible normal Close and retained exact fatal overlay. Extended buttons did not navigate browser history. Native OS global registration is separate from these WebKit keyboard/mouse and DOM-synthetic checks. Evidence: webkit-rpt-*.json and PNGs.
-- FCT passed initial UI, both complete list sequences and Clear, distinct Search/document markers retained across tabs, and exact bracket text/payloads (physical bracket codes 0xDB/0xDD). One hundred WebKit synthetic button/modifier/double-click/wheel cases passed, including exact down/up labels and Alt/Super readouts. Evidence: webkit-fct-list-*, webkit-fct-bracket-*, webkit-fct-input-result.json.
-- Ribbon document section 3.1 passed fixture title/Unicode/two images; exact 13 context commands, five separators, Object submenu, selection preservation, edge/scroll placement and outside dismissal; all context/Ribbon/keyboard clipboard, undo/redo, deletion and Select All routes; four effective formatting toggles and three alignments; font/color/background cancel/accept; both image insertion/undo/redo/private-reload routes; all hyperlink edit/Preview/remove routes; Preview/Selectable mutation rejection and Editable restoration. Select All ended at [0,0,5,29], counting each image as the framework's seven-character [Image] placeholder. Evidence: document-service-fct*.json and outputs, document-service-context-menu-current.json.
-- All eight Ribbon styles passed effective size/color/weight/italic/underline/strike checks with the selected range retained. Wide inline/gallery navigation, actual dropdown and narrow collapsed-group presentation exposed Headers and Content; reapplication was idempotent. Private roundtrip retained text, styles, alignment, hyperlinks and images; RTF/HTML exports contained Unicode, formatting and image payloads. Load/save cancellation retained the document. Alignment expand, all six Icon Labels and all six A/B sample entries matched their implemented presentation behavior; no unimplemented search action is claimed. Evidence: document-service-styles-*, browser-ribbon-*.json and document-service-fct-final-*.
-- Toolstrip section 3.2 used Chromium CDP point input for caret/range setup. Short presses, endpoints and blank-space clamping, 700ms long-press release, selection-preserving context menus, scrolling, cancellation, mode/clipboard/formatting/image/hyperlink/persistence operations and palette replacement passed. Long press opened no menu before release and exactly one after release. Both GUI editors cross-opened the TUI private file with all eight styles and three embedded payloads, including the decoded 123×456 inserted image after its original path became unavailable. Evidence: chromium-touch-editors.*, document-toolstrip-*.json and browser-tui-cross-open.json.
-- Layout section 5 passed all four pages, Up/Down navigation and ALT presentation, editor/checkbox/choice retention through Default→Ember→Aurora→Default, immediate palette and hover colors, and actual five-layout-pixel button gap after refresh. Header/control geometry, rather than text-label spacing, was used for the gap. Evidence: webkit-fct-layout-section5*.
-- Responsive section 6 passed four appearances forward/reverse/repeated, selection retention, all 24 films/directors and eight accounts, menu selection-arrow changes, independent account/movie scrolling and footer reachability. Detailed 106-pixel rows returned to compact 27 pixels; account images stayed 32×32. Owner input was blocked while modal; OK/Cancel/title Close restored it and fresh size. Changed-palette reopening and title drag/resize passed. Two rapid out-of-surface release runs proved capture was released before later pointer movement. Evidence: webkit-fct-responsive-*.json and per-size screenshots.
-- Raw Clock section 7 showed received HH:mm:ss and one canvas with white rim/marks, black outlines and cyan/green/yellow hands. Data/pixel updates, Elements return, resize 1190×667→810×467, palette refresh and renderer replacement passed. Stroke counters reset in the fresh session, supporting painter cleanup. Evidence: webkit-fct-clock-section7-*.json and replacement PNGs.
-- Chromium 145 browser touch acquisition passed 167 full checks and 55 click-pairing checks plus detailed editor tests. Current checkTouching/checkTouchingList/checkOrdinaryTouch groups also passed. Coverage includes sequence identities/reuse, cancellation/capture loss, secondary-finger suppression, fractional coordinates, nested capture, transforms, list swipes/clamping/deletion, virtualization, ordinary-control input, momentum, resize and replacement. These are browser/CDP checks, not physical touch. Evidence: chromium-touch-{full,editors}.{log,json}, webkit-fct-touching*.
-- Actual macOS Japanese Romaji IME in headed Chromium 145.0.7632.6 passed 12 checks: caret insertion, forward/reversed replacement, cancellation retaining Core selection then successful replacement, and tab retention in Search and the document; multi-paragraph replacement and scalar Undo/Redo also passed. OS key events used System Events; EditContext events contained the chosen candidate 日本. Original U.S. input source and temporary input-method settings were restored. Evidence: browser-native-ime-{result.json,log}, final runner exit 0.
-- Browser FCT replacement retained live Core state. Visible Force Exit was exercised, and the final visible Exit→self.Close() ended Core with code 0 and no fatal overlay or extra page errors. Evidence: webkit-fct-replacement.* and final session logs.
+| RVM host | Evidence |
+| --- | --- |
+| Native network | `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-26-14.033Z/summary.json` |
+| Native stdio | `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-26-27.601Z/summary.json` |
+| Browser | `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-26-36.251Z/summary.json` |
+| Node network | `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-26-50.746Z/summary.json` |
+| Node stdio | `<iGac repo>/build/rpXPlat-20261128/browser/lifecycle-2026-11-28T19-27-04.484Z/summary.json` |
 
-## Observations and Limitations
+## FCT evidence
 
-- The website intentionally exposes only configured Segoe UI, so alternate installed-family selection is unavailable in this browser configuration. Font-size changes and both color dialogs passed; native Cocoa installed-family checks are recorded in the native card.
-- Synthetic Escape did not dismiss the nonactivating context popup; clicking outside dismissed it while preserving selection. This allowed the SOP's documented fallback.
-- Real OS IME delivery is distinct from synthetic Unicode/composition events. No human physical keyboard, mobile software keyboard or touch hardware is claimed. Browser input does not establish native OS global-hotkey registration.
+- Both document editors passed applicable clipboard, formatting, color/font dialogs, image insertion/delete/undo, hyperlinks, exact context menus and command states, private/RTF/HTML persistence with decoded image pixels, and edit modes. Ribbon passed all eight named styles at wide/narrow widths; Toolstrip used point selection and visible menu commands. Evidence: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T19-50-07.448Z/`; Toolstrip point clipboard retry: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-03-51.633Z/`.
+- Vertical layout/palette and Raw Clock passed in both editor variants: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-01-52.461Z/` and `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-02-32.996Z/`. The responsive modal passed all four appearances, all 24 film/director rows, eight accounts, selection-arrow pixels, 96/32 image dimensions, scrolling, three close paths and palette changes: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-04-29.732Z/`.
+- The completion suite passed both list sequences/Clear, two independent retained editor markers, closed/concurrent replacement, detached-input rejection, local shortcuts and complete mouse payload checks before/after replacement, ordinary/rapid capture with release outside the renderer surface, normal Close and visible Force Exit: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-16-10.416Z/`.
+- All four touch groups passed both WebKit DOM injection and Chromium native CDP touch at 1200×900: `<iGac repo>/build/rpXPlat-20261128/browser/browser-touch-webkit-result.json` and `<iGac repo>/build/rpXPlat-20261128/browser/browser-touch-chromium-result.json`. Chromium passed all eight editing cases; WebKit passed the four cases that do not require CDP. This establishes automated event/composition handling, not physical IME or touch hardware.
+- Ribbon sample groups, read-only rejection and palette retention passed the final supplement: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T21-13-07.706Z/`. Toolstrip point-selection palette retention also passed: `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T21-14-45.987Z/`.
+
+### Browser clipboard routing
+
+| Core routing / editor | Result | Evidence |
+| --- | --- | --- |
+| Renderer OS / Ribbon | pass | `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-19-57.253Z/` |
+| Renderer OS / Toolstrip point | pass | `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-23-43.259Z/` |
+| Core fake, denied sharing / Ribbon | pass | `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-20-48.377Z/` |
+| Core fake, denied sharing / Toolstrip point | pass | `<iGac repo>/build/rpXPlat-20261128/browser/document-2026-11-28T20-20-48.377Z/` |
+
+Fresh rows checked external content seeded before connection, Paste enablement, exact Unicode and selected-range Cut/Paste, independent renderer-side Clipboard API reads, complete styled fixture with images and fake-clipboard isolation. OS rows also checked unsupported-only content and standalone bitmap private reload. Helper comparisons decode XML sp/tab/br nodes and wait for the acknowledged caret before pasting.
 
 ## Issues Found and Fix
 
-- BrowserEditing raced the View menu before its mode choice was visible. The test now waits for the exact visible menu item. All eight current cases and the mandatory build/test passed afterwards; this is a test synchronization fix.
-- Earlier stale-modal coordinates, image endpoint counts, file overwrite prefixes and adjacent-event idle assumptions were corrected in the execution harness. No browser product-source defect was established.
+No browser-specific source defect was established. Initial lifecycle attempts used stale driver state, closed the view-model host with its renderer, or sent non-ASCII keydown/keyup without text insertion. Fresh serialized runs with proper text input passed. Initial FCT failures used hidden compact Ribbon controls, stale popup bounds, default-face XML assumptions or insufficient point-caret acknowledgement. Corrected suites above supersede those helper failures; none is marked `(fixed)`.
+
+The shared single-line range fix found in TUI/GUI grid testing is documented in `<iGac repo>/TestMatrix_Tui.md`; the current platform Core includes it. Generated snapshot-index output exactly matched the fetched upstream generated commit and was not duplicated.
+
+Final synchronization included upstream GacJS `adc710cb` (Wasm-only clipboard test guard and documentation) and GacUI `d3524557e` (Linux Wasm test card). Neither changes the native-Core/browser runtime exercised here. This macOS run does not claim the separate upstream Wasm verification.
+
+## Limitations and exclusions
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Physical IME/candidate interaction, touch hardware and global shortcuts | | Locked desktop; automated browser input is reported separately. |
+| WebKit permitted external Clipboard API reads | | Permission unavailable in this environment; Chromium supplied that coverage. |
+| WebKit CDP-only IME/editing cases | | WebKit has no Chromium CDP endpoint; Chromium ran all eight cases. |
+| Selecting another enumerated browser font family | | The current website advertises only its CSS default family; available family and changed size/colors were checked. |
+| Toolstrip inherited keyboard shortcuts | | Explicit known conflict excluded by SOP section 3.2 and `<GacUI repo>/Project.md`; point/menu commands were exercised. |
+| Independent Core/renderer desktop clipboards | | Single locked machine; no independent-desktop isolation claim. |
+| Wasm, Linux and Windows matrices | | Outside this macOS cross-platform invocation. |

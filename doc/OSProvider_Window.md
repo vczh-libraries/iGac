@@ -71,6 +71,11 @@ bool GetTopMost() {
 
 GacUI calls `SetTopMost(controlWindow->GetTopMost())` when opening popups to ensure they appear above their owner.
 
+Popup positioning clamps to `INativeScreen::GetClientBounds()`. CocoaScreen
+returns `NSScreen.visibleFrame` in CocoaWindow's top-down point coordinates,
+excluding the menu bar and Dock. Returning the full screen frame here allows
+an edge context menu to extend into the Dock's reserved area.
+
 ### Custom Frame Mode
 
 When custom frame mode is enabled, the window uses `NSWindowStyleMaskBorderless` so GacUI can draw its own window chrome. `UpdateStyleMask()` computes the style mask based on `customFrameMode`, `hasBorder`, `hasSizeBox`, and `hasMinimizedBox`.

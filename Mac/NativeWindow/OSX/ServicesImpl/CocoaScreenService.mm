@@ -34,7 +34,14 @@ namespace vl {
 
             NativeRect CocoaScreen::GetClientBounds()
             {
-                return GetBounds();
+                NSRect r = [screen visibleFrame];
+                CGFloat height = [screen frame].size.height;
+                // Match CocoaWindow's top-down point coordinates and exclude
+                // the menu bar and Dock when positioning native popups.
+                return NativeRect(NSMinX(r),
+                            height - NSMaxY(r),
+                            NSMaxX(r),
+                            height - NSMinY(r));
             }
             
             WString CocoaScreen::GetName()
