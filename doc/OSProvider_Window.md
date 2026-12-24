@@ -146,11 +146,7 @@ These are currently no-ops on macOS. On Windows, `DisableActivate` sets `WS_EX_N
 
 ### Enable / Disable
 
-On Windows, `EnableWindow(hwnd, FALSE)` prevents user input (mouse clicks, keyboard) without hiding or moving the window. The macOS implementation simply sets the `enabled` flag. The `enabled` flag defaults to `true`, matching Windows where a newly created window is enabled by default (`IsWindowEnabled` returns `TRUE`).
-
-On Windows, `EnableWindow(FALSE)` prevents the window from becoming the active/focus window at the OS level. On macOS, this is handled by `canBecomeKeyWindow` returning `NO` for disabled windows — see the `CocoaNSWindow` section below.
-
-The framework layer (`GuiControlHost::GetEnabled()`) delegates to `native->IsEnabled()`, so when `ShowModal` calls `owner->SetEnabled(false)`, the owner's `GetEnabled()` returns false, and the framework won't process input on it.
+New windows start enabled. When `ShowModal` calls `owner->SetEnabled(false)`, the owner stays visible and `-[CocoaNSWindow canBecomeKeyWindow]` returns `NO`. AppKit can still deliver clicks to its content view. `CocoaWindow::HandleEventInternal` checks the enabled flag before closing popups, dispatching input to listeners or handling the custom frame. This keeps a click on the disabled owner from changing the underlying page or passing through to another application. Closing the modal re-enables input on the same window.
 
 **Previous bugs:**
 - `enabled` was initialized to `false` (should be `true`), causing `ShowModal`'s `CHECK_ERROR(owner && owner->GetEnabled())` to fail.

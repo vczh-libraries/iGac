@@ -1144,6 +1144,9 @@ namespace vl {
             
             void CocoaWindow::HandleEventInternal(NSEvent* event)
             {
+                // AppKit can still deliver clicks to a disabled owner that cannot become key.
+                if (!enabled) return;
+
                 switch([event type])
                 {
                     case NSEventTypeLeftMouseDown:
