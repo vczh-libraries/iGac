@@ -259,7 +259,7 @@ else
 
 `./test.sh --app:fct --hosted` selects Full Control Test and forwards the hosted flag to the test app. `--unblock` can be added for background launch.
 
-The separate `test_core.sh` launcher full-builds and starts GacUI's portable Core-side remoting tests; it does not replace `test.sh` for this local hosted-mode target.
+Use `test.sh` for this local hosted-mode target. For remote renderer tests, `test_core.sh` starts the Core built by `./build.sh`. For RVMT it also builds the native view-model host in the sibling GacUI repository and arranges its launch over MiniHTTP or stdio.
 
 `GuiMain()` leaves the main window theme selected by the generated Full Control
 Test resource. That resource explicitly selects `CustomFrameWindow`, so the
@@ -284,7 +284,7 @@ and selected-item identity survive default-template replacement.
 | `Mac/GraphicsElement/CoreGraphics/GuiGraphicsCoreGraphics.mm` | `CoreGraphicsMain()` with hosted support, `CoreGraphicsRenderTarget` with `StartRenderingOnNativeWindow`/`StopRenderingOnNativeWindow` |
 | `MacFullControlTest/Main.mm` | `--hosted` CLI argument parsing |
 | `test.sh` | Selects the test application and forwards `--hosted` to Full Control Test |
-| `test_core.sh` | Full-builds and launches sibling GacUI Core-side remoting tests |
+| `test_core.sh` | Starts the platform Core or standalone RVMT requester and manages the GacUI view-model host for RVMT |
 | `Import/GacUI.h` | `GuiHostedController`, `GuiHostedWindow`, `GuiHostedGraphicsResourceManager`, `GuiGraphicsRenderTarget`, `IGuiHostedWindowProxy`, `hosted_window_manager::WindowManager` declarations |
 | `Import/GacUI.cpp` | All hosted mode platform-independent implementations |
 
