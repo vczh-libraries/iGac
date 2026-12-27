@@ -18,6 +18,7 @@ public:
     vint clicks = 0;
     vint maxPoints = 0;
     vint canceled = 0;
+    bool clearOnReturn = [NSProcessInfo.processInfo.arguments containsObject:@"-clearOnReturn"];
 
     SampleWindow() : GuiWindow(ThemeName::SystemFrameWindow)
     {
@@ -74,6 +75,16 @@ public:
         password->SetPasswordChar(L'•');
         password->SetText(L"1234");
         Place(password, 44);
+        for (auto line : {input, password})
+        {
+            line->GetFocusableComposition()->GetEventReceiver()->keyDown.AttachLambda([this, line](GuiGraphicsComposition*, GuiKeyEventArgs& args) {
+                if (args.code == VKEY::KEY_RETURN && clearOnReturn)
+                {
+                    clearOnReturn = false;
+                    line->SetText(L"");
+                }
+            });
+        }
         notes->SetHorizontalAlwaysVisible(false);
         notes->SetVerticalAlwaysVisible(false);
         Place(notes, 64);
@@ -159,6 +170,31 @@ public:
     return ios::WStringToNSString(sample->input->GetText());
 }
 
+- (void)clearOnNextReturn
+{
+    static_cast<SampleWindow*>(GetApplication()->GetMainWindow())->clearOnReturn = true;
+}
+
+- (void)setStopText:(NSString*)text
+{
+    static_cast<SampleWindow*>(GetApplication()->GetMainWindow())->input->SetText(ios::ToGacString(text));
+}
+
+- (void)setNoteText:(NSString*)text
+{
+    static_cast<SampleWindow*>(GetApplication()->GetMainWindow())->notes->SetText(ios::ToGacString(text));
+}
+
+- (void)setCodeText:(NSString*)text
+{
+    static_cast<SampleWindow*>(GetApplication()->GetMainWindow())->password->SetText(ios::ToGacString(text));
+}
+
+- (BOOL)codeMatches:(NSString*)text
+{
+    return static_cast<SampleWindow*>(GetApplication()->GetMainWindow())->password->GetText() == ios::ToGacString(text);
+}
+
 - (BOOL)isAccessibilityElement { return YES; }
 - (NSString*)accessibilityIdentifier { return @"travel"; }
 - (NSString*)accessibilityLabel { return @"旅行手记  Travel notes"; }
@@ -167,11 +203,11 @@ public:
     auto sample = static_cast<SampleWindow*>(GetApplication()->GetMainWindow());
     if (!sample) return nil;
     auto bounds = sample->notes->GetBoundsComposition()->GetGlobalBounds();
-    return [NSString stringWithFormat:@"clicks=%ld scroll=%ld choice=%ld open=%d points=%ld contacts=%ld canceled=%ld frames=%ld scale=%g left=%ld top=%ld bottom=%ld ticks=%ld bgFrames=%ld bgTicks=%ld resumes=%ld notes=%@",
+    return [NSString stringWithFormat:@"clicks=%ld scroll=%ld choice=%ld open=%d points=%ld contacts=%ld canceled=%ld frames=%ld scale=%g left=%ld top=%ld bottom=%ld ticks=%ld bgFrames=%ld bgTicks=%ld resumes=%ld stop=%@ notes=%@",
         (long)sample->clicks, (long)sample->entries->GetViewPosition().y, (long)sample->menu->GetSelectedIndex(),
         sample->menu->GetSubMenuOpening(), (long)sample->maxPoints, (long)self.host->ContactCount(),
         (long)sample->canceled, (long)self.host->frames, self.host->GetScalingX(),
-        (long)bounds.x1, (long)bounds.y1, (long)bounds.y2, (long)self.host->ticks, backgroundFrames, backgroundTicks, resumes, self.noteText];
+        (long)bounds.x1, (long)bounds.y1, (long)bounds.y2, (long)self.host->ticks, backgroundFrames, backgroundTicks, resumes, self.stopText, self.noteText];
 }
 @end
 

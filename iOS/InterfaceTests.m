@@ -188,6 +188,23 @@
     [self save:@"AfterKeyboard"];
 }
 
+- (void)testKeyboardReturnClearsStop
+{
+    XCUIApplication* app = [XCUIApplication new];
+    app.launchArguments = @[@"-clearOnReturn"];
+    [app launch];
+    XCUIElement* page = app.otherElements[@"travel"];
+    XCTAssertTrue([page waitForExistenceWithTimeout:10]);
+    [[[page coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:CGVectorMake(70, 232)] tap];
+    XCUIElement* keyboard = app.keyboards.firstMatch;
+    XCTAssertTrue([keyboard waitForExistenceWithTimeout:5]);
+    [app typeText:@"Go"];
+    XCTAssertTrue([page.value hasSuffix:@" stop=下一站Go  Next stop notes="], @"%@", page.value);
+    [app typeText:@"\n"];
+    XCTAssertTrue([keyboard waitForNonExistenceWithTimeout:5]);
+    XCTAssertTrue([page.value hasSuffix:@" stop= notes="], @"%@", page.value);
+}
+
 - (void)testRotation
 {
     XCUIApplication* app = [XCUIApplication new];

@@ -182,16 +182,19 @@ verified separately.
 ## iPhone text input
 
 `iOS/Input.mm` locates the focused editable GacUI text box in the active
-hosted window. A UITextView covers its interior for the lifetime of the
+hosted window. A UITextView covers an ordinary box for the lifetime of the
 focus. UIKit draws the selection and marked text, handles candidates and
 performs grapheme deletion. On commit the bridge compares Unicode scalars,
 applies the changed span through EditText and maps the UTF-16 selection to
 GacUI paragraph and column positions. Return ends single-line editing and
 inserts a paragraph in multiline boxes. A touch outside commits unfinished
-input to the old box before the next Point sequence. A disposed flag
-guards callbacks when the control is destroyed.
+input to the old box before the next Point sequence. When the application
+changes the text, the TextChanged handler reloads the editor and discards
+any unfinished composition. This also applies to a Return key handler
+that clears the box. A disposed flag guards callbacks when the control
+is destroyed.
 
-A nonzero password character selects secure password input. Prediction,
+A nonzero password character selects a secure UITextField. Prediction,
 correction, spelling, capitalization, smart punctuation, smart insertion
 and writing tools are disabled. Copy and cut are blocked for these fields.
 In ordinary fields copy, cut and paste use GacUI's document commands.

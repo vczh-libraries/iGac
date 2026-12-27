@@ -282,19 +282,30 @@ drop-down, destination, masked code and multiline notes. In landscape the
 list and notes move to the right column. Editing uses the system keyboard.
 The UI tests use an iPhone 17 Pro with a 3× screen and Simplified Chinese
 Pinyin (QWERTY) as the active software keyboard. The candidate test taps
-the n and i keys and selects 你. Use a fresh simulator with this keyboard
-available as its default, without opening Simulator.app.
+the n and i keys and selects 你. Run the following in a subshell. It sets
+the language and keyboard order and dismisses the swipe typing introduction
+only on the new simulator. Reboot it to apply the preferences. Simulator.app
+can stay closed.
 
 ```bash
+(
 set -e
 device=$(xcrun simctl create iGac-Tests com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)
 trap 'xcrun simctl shutdown "$device" || echo "Simulator shutdown failed" >&2; xcrun simctl delete "$device"' EXIT
 xcrun simctl boot "$device"
+xcrun simctl bootstatus "$device"
+xcrun simctl spawn "$device" defaults write -g AppleKeyboards -array 'zh_Hans-Pinyin@sw=Pinyin-Simplified;hw=Automatic' 'en_US@sw=QWERTY;hw=Automatic' 'emoji@sw=Emoji'
+xcrun simctl spawn "$device" defaults write -g AppleLanguages -array zh-Hans en
+xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+xcrun simctl shutdown "$device"
+xcrun simctl boot "$device"
+xcrun simctl bootstatus "$device"
 xcodebuild test -project iOS/iGac.xcodeproj -scheme iGac -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath build/ios-tests
+)
 ```
 
 The test result bundle includes Launch, Scrolled, Menu, BeforeKeyboard,
-Marked, Keyboard, AfterKeyboard, Portrait and Landscape screenshots.
+Marked, Keyboard, AfterKeyboard, PasswordFocused, Portrait and Landscape screenshots.
 XCUITest drives taps, scrolling, pinch, Pinyin input, backgrounding and rotation. App-hosted XCTest sends touch samples
 directly to the same view to observe movement before release and simulate UIKit
 cancellation. It also drives UITextInput directly to check marked text,

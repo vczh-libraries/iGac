@@ -76,13 +76,18 @@
 @interface UIView (TravelNotes)
 - (NSString*)noteText;
 - (NSString*)stopText;
+- (void)clearOnNextReturn;
+- (void)setStopText:(NSString*)text;
+- (void)setNoteText:(NSString*)text;
+- (void)setCodeText:(NSString*)text;
+- (BOOL)codeMatches:(NSString*)text;
 @end
 
 @interface InputTests : HostedTests
 @end
 @implementation InputTests
 
-- (UITextView*)tapX:(CGFloat)x y:(CGFloat)y
+- (id)tapX:(CGFloat)x y:(CGFloat)y
 {
     UIView* page = self.content;
     SampleTouch* finger = [SampleTouch new];
@@ -91,7 +96,7 @@
     [page touchesBegan:touches withEvent:nil];
     [page touchesEnded:touches withEvent:nil];
     for (UIView* child in page.superview.subviews)
-        if ([child isKindOfClass:UITextView.class] && child.isFirstResponder) return (UITextView*)child;
+        if ([child conformsToProtocol:@protocol(UITextInput)] && child.isFirstResponder) return child;
     return nil;
 }
 
@@ -108,7 +113,144 @@
 - (void)tearDown
 {
     [self tapX:40 y:35];
+    [self.content setStopText:@"下一站  Next stop"];
+    [self.content setCodeText:@"1234"];
     [super tearDown];
+}
+
+- (UITextView*)enterStop:(NSString*)text
+{
+    UITextView* editor = [self tapX:70 y:232];
+    [editor selectAll:nil];
+    [editor insertText:text];
+    XCTAssertEqualObjects(self.content.stopText, text);
+    return editor;
+}
+
+- (void)testReturnClearsStop
+{
+    UITextView* editor = [self enterStop:@"hello"];
+    [self.content clearOnNextReturn];
+    [editor insertText:@"\n"];
+    XCTAssertFalse(editor.isFirstResponder);
+    XCTAssertEqualObjects(self.content.stopText, @"");
+}
+
+- (void)testStopChangedBeforeTyping
+{
+    UITextView* editor = [self enterStop:@"abc"];
+    [self.content setStopText:@"XYZ"];
+    [editor insertText:@"d"];
+    XCTAssertEqualObjects(self.content.stopText, @"XYZd");
+}
+
+- (void)testStopChangedBeforeBlur
+{
+    [self enterStop:@"abc"];
+    [self.content setStopText:@"XYZ"];
+    [self tapX:40 y:35];
+    XCTAssertEqualObjects(self.content.stopText, @"XYZ");
+}
+
+- (void)testNotesChangedBeforeTyping
+{
+    UITextView* editor = self.emptyNotes;
+    [editor insertText:@"abc"];
+    XCTAssertEqualObjects(self.content.noteText, @"abc");
+    [self.content setNoteText:@"XYZ"];
+    [editor insertText:@"d"];
+    XCTAssertEqualObjects(self.content.noteText, @"XYZd");
+}
+
+- (void)testNotesChangedDuringComposition
+{
+    UITextView* editor = self.emptyNotes;
+    [editor setMarkedText:@"ni" selectedRange:NSMakeRange(2, 0)];
+    XCTAssertNotNil(editor.markedTextRange);
+    XCTAssertEqualObjects(editor.text, @"ni");
+    [self.content setNoteText:@"XYZ"];
+    XCTAssertNil(editor.markedTextRange);
+    XCTAssertEqualObjects(editor.text, @"XYZ");
+    [self tapX:40 y:35];
+    XCTAssertEqualObjects(self.content.noteText, @"XYZ");
+}
+
+- (void)testPasswordRendering
+{
+    UITextField* editor = [self tapX:self.content.bounds.size.width - 30 y:232];
+    [editor insertText:@"Qw8"];
+    XCTestExpectation* masked = [self expectationWithDescription:@"Password reveal ended"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [masked fulfill];
+    });
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertTrue(editor.isFirstResponder);
+    XCTAssertEqualObjects(editor.text, @"1234Qw8");
+    // System screenshots redact the whole secure field. Render the sample
+    // window's layers so an empty field cannot pass for seven masked glyphs.
+    UIWindow* window = editor.window;
+    UIGraphicsImageRenderer* renderer = [[UIGraphicsImageRenderer alloc] initWithSize:window.bounds.size];
+    UIImage* image = [renderer imageWithActions:^(UIGraphicsImageRendererContext* context) {
+        [window.layer renderInContext:context.CGContext];
+    }];
+    XCTAttachment* shot = [XCTAttachment attachmentWithData:UIImagePNGRepresentation(image) uniformTypeIdentifier:@"public.png"];
+    shot.name = @"PasswordFocused";
+    shot.lifetime = XCTAttachmentLifetimeKeepAlways;
+    [self addAttachment:shot];
+
+    CGRect rect = [editor convertRect:editor.bounds toView:window];
+    unsigned char pixels[40][94][4] = {};
+    CGColorSpaceRef colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef bitmap = CGBitmapContextCreate(pixels, 94, 40, 8, 94 * 4, colors, kCGImageAlphaPremultipliedLast);
+    CGContextDrawImage(bitmap, CGRectMake(-rect.origin.x, CGRectGetMaxY(rect) - image.size.height,
+                                          image.size.width, image.size.height), image.CGImage);
+    CGContextRelease(bitmap);
+    CGColorSpaceRelease(colors);
+
+    // Count compact, round black glyphs. Ignore the blue insertion caret.
+    int dots = 0, width = 0, top = 40, bottom = -1;
+    for (int x = 0; x <= 94; x++)
+    {
+        BOOL ink = NO;
+        for (int y = 0; x < 94 && y < 40; y++)
+        {
+            if (pixels[y][x][2] >= 128) continue;
+            ink = YES;
+            top = MIN(top, y);
+            bottom = MAX(bottom, y);
+        }
+        if (ink) width++;
+        else if (width)
+        {
+            int height = bottom - top + 1;
+            if (width >= 6 && abs(width - height) <= 1) dots++;
+            width = 0;
+            top = 40;
+            bottom = -1;
+        }
+    }
+    XCTAssertEqual(dots, 7);
+}
+
+- (void)testPasswordReturnClearsCode
+{
+    UITextField* editor = [self tapX:self.content.bounds.size.width - 30 y:232];
+    [self.content clearOnNextReturn];
+    [editor insertText:@"\n"];
+    XCTAssertFalse(editor.isFirstResponder);
+    XCTAssertTrue([self.content codeMatches:@""]);
+}
+
+- (void)testPasswordChangedBeforeTyping
+{
+    UITextField* editor = [self tapX:self.content.bounds.size.width - 30 y:232];
+    [editor insertText:@"abc"];
+    XCTAssertEqualObjects(editor.text, @"1234abc");
+    XCTAssertTrue([self.content codeMatches:@"1234abc"]);
+    [self.content setCodeText:@"XYZ"];
+    [editor insertText:@"d"];
+    [self tapX:40 y:35];
+    XCTAssertTrue([self.content codeMatches:@"XYZd"]);
 }
 
 - (void)testCompositionAndFocus
@@ -177,7 +319,7 @@
 
 - (void)testPasswordTraits
 {
-    UITextView* editor = [self tapX:self.content.bounds.size.width - 64 y:232];
+    UITextField* editor = [self tapX:self.content.bounds.size.width - 64 y:232];
     XCTAssertTrue(editor.secureTextEntry);
     XCTAssertEqualObjects(editor.textContentType, UITextContentTypePassword);
     XCTAssertEqual(editor.autocorrectionType, UITextAutocorrectionTypeNo);
