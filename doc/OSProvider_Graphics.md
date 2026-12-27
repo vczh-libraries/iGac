@@ -6,6 +6,17 @@ For the overall architecture (entry point, INativeController, services), see [OS
 For window management (INativeWindow, CocoaWindow, popups), see [OSProvider_Window.md](OSProvider_Window.md).
 For hosted mode (single-window rendering, virtual windows), see [OSProvider_HostedMode.md](OSProvider_HostedMode.md).
 
+## iPhone rendering
+
+The iPhone project compiles the same element renderers, clip stack, font cache
+and TextKit paragraph layout as macOS. UIKit supplies fonts, colors and images
+through `iOS/AppleGraphics.mm`. Text storage, layout managers and label attributes
+use ARC on iOS. Inline objects use attachment bounds in place of AppKit cells.
+`iOS/Window.mm` owns the backing bitmap, replaces it on size or scale changes
+and releases it at destruction. The bitmap transform applies the screen scale
+once and flips to top-left coordinates. The completed image goes to the view's
+layer and the temporary image reference is released.
+
 ## Graphics Resource Manager
 
 **File:** `Mac/GraphicsElement/CoreGraphics/GuiGraphicsCoreGraphics.mm`

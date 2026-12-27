@@ -11,6 +11,10 @@
 #include "GuiGraphicsCoreGraphicsRenderers.h"
 #include "GuiGraphicsLayoutProviderCoreText.h"
 
+#if TARGET_OS_IOS
+#include "Window.h"
+using namespace vl::presentation;
+#else
 #include "../../NativeWindow/OSX/CocoaHelper.h"
 #include "../../NativeWindow/OSX/CocoaWindow.h"
 #include "../../NativeWindow/OSX/CocoaBaseView.h"
@@ -120,6 +124,7 @@ inline CGContextRef GetCurrentCGContext()
 }
 
 @end
+#endif
 
 namespace vl {
     
@@ -141,13 +146,18 @@ namespace vl {
         
         namespace elements_coregraphics {
             
+#if TARGET_OS_IOS
+            using namespace ios;
+#else
             using namespace osx;
+#endif
             using namespace collections;
             
             class CachedCoreTextFontPackageAllocator : public GuiCachedResourceAllocatorBase<CachedCoreTextFontPackageAllocator, FontProperties, Ptr<CoreTextFontPackage>>
             {
             public:
                 
+#if !TARGET_OS_IOS
                 ~CachedCoreTextFontPackageAllocator()
                 {
                     for(vint i=0;i<deadResources.Count();i++)
@@ -159,6 +169,7 @@ namespace vl {
                         aliveResources.Values()[i].resource->Release();
                     }
                 }
+#endif
                 
                 static Ptr<CoreTextFontPackage> CreateCoreTextFontPackage(const FontProperties& font)
                 {                    
@@ -184,7 +195,9 @@ namespace vl {
                         [coreTextFont->attributes setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSStrikethroughStyleAttributeName];
                     }
                     
+#if !TARGET_OS_IOS
                     coreTextFont->Retain();
+#endif
                     
                     return coreTextFont;
                 }
@@ -195,6 +208,18 @@ namespace vl {
                 }
             };
             
+#if TARGET_OS_IOS
+            // The hosted controller creates exactly one native window.
+            class CoreGraphicsObjectProvider : public ICoreGrpahicsObjectProvider
+            {
+                ICoreGraphicsRenderTarget* target = nullptr;
+            public:
+                void RecreateRenderTarget(INativeWindow*) override {}
+                ICoreGraphicsRenderTarget* GetNativeCoreGraphicsRenderTarget(INativeWindow*) override { return target; }
+                ICoreGraphicsRenderTarget* GetBindedRenderTarget(INativeWindow*) override { return target; }
+                void SetBindedRenderTarget(INativeWindow*, ICoreGraphicsRenderTarget* value) override { target = value; }
+            };
+#else
             CoreGraphicsView*   GetCoreGraphicsView(INativeWindow* window);
             void                RecreateCoreGraphicsLayer(INativeWindow* window);
             
@@ -347,6 +372,7 @@ namespace vl {
                     g_cocoaListener->nativeWindowListeners.Values().Get(index)->RecreateRenderTarget();
                 }
             }
+#endif
             
             namespace
             {
@@ -363,9 +389,31 @@ namespace vl {
                 g_coreGraphicsObjectProvider = provider;
             }
 
-            // todo
             class CoreGraphicsRenderTarget: public ICoreGraphicsRenderTarget
             {
+#if TARGET_OS_IOS
+                ios::Window* window;
+                CGContextRef context = nullptr;
+            public:
+                explicit CoreGraphicsRenderTarget(INativeWindow* native)
+                    : window(dynamic_cast<ios::Window*>(native)) {}
+
+                void StartRenderingOnNativeWindow() override
+                {
+                    context = window->BeginFrame();
+                    SetCurrentRenderTarget(this);
+                }
+
+                RenderTargetFailure StopRenderingOnNativeWindow() override
+                {
+                    SetCurrentRenderTarget(nullptr);
+                    window->EndFrame();
+                    context = nullptr;
+                    return RenderTargetFailure::None;
+                }
+
+                CGContextRef GetCGContext() const override { return context; }
+#else
             protected:
                 CoreGraphicsView*       nativeView;
                 INativeWindow*          window;
@@ -422,6 +470,8 @@ namespace vl {
                     return RenderTargetFailure::LostDevice;
                 }
 
+#endif
+
 				Size GetCanvasSize() override
                 {
                     return window->Convert(window->GetClientSize());
@@ -448,12 +498,12 @@ namespace vl {
                     CGContextRestoreGState((CGContextRef)GetCGContext());
 				}
                 
-                /////
+#if !TARGET_OS_IOS
                 CGContextRef GetCGContext() const override
                 {
                     return [nativeView getLayerContext];
                 }
-                
+#endif
             };
             
             class CoreGraphicsResourceManager: public GuiGraphicsResourceManager, public INativeControllerListener, public ICoreGraphicsResourceManager
@@ -506,10 +556,12 @@ namespace vl {
 
                 void ResizeRenderTarget(INativeWindow* window) override
                 {
+#if !TARGET_OS_IOS
                     if (auto listener = GetNativeWindowListener(window))
                     {
                         return listener->ResizeRenderTarget();
                     }
+#endif
                 }
                 
                 Ptr<CoreTextFontPackage> CreateCoreTextFont(const FontProperties& font) override
@@ -559,7 +611,9 @@ namespace vl {
     
 }
 
+#if !TARGET_OS_IOS
 using namespace vl::presentation::osx;
+#endif
 using namespace vl::presentation::elements_coregraphics;
 
 extern void GuiRawMain();
@@ -567,12 +621,14 @@ extern void GuiApplicationMain();
 
 void CoreGraphicsMain(INativeController* nativeController, GuiHostedController* hostedController, bool raw)
 {
+#if !TARGET_OS_IOS
     // Listeners must be installed on the native controller's callback service,
     // not the hosted controller's. In hosted mode, GuiHostedController fires
     // NativeWindowCreated for virtual GuiHostedWindow objects, which are not
     // real CocoaWindows and cannot be used to create CoreGraphicsRenderTargets.
     g_cocoaListener = new CoreGraphicsCocoaNativeControllerListener();
     nativeController->CallbackService()->InstallListener(g_cocoaListener);
+#endif
     
     CoreGraphicsResourceManager resourceManager;
     SetCoreGraphicsResourceManager(&resourceManager);
@@ -622,7 +678,14 @@ void CoreGraphicsMain(INativeController* nativeController, GuiHostedController* 
     SetGuiGraphicsResourceManager(nullptr);
     if (hostedResourceManager) delete hostedResourceManager;
     
+#if TARGET_OS_IOS
+    nativeController->CallbackService()->UninstallListener(&resourceManager);
+    SetCoreGraphicsResourceManager(nullptr);
+    delete g_coreGraphicsObjectProvider;
+    SetCoreGraphicsObjectProvider(nullptr);
+#else
     nativeController->CallbackService()->UninstallListener(g_cocoaListener);
     delete g_cocoaListener;
+#endif
 
 }

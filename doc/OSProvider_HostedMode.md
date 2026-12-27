@@ -6,6 +6,15 @@ For the overall architecture (entry point, INativeController, services), see [OS
 For window management (INativeWindow, CocoaWindow, popups), see [OSProvider_Window.md](OSProvider_Window.md).
 For graphics rendering and elements, see [OSProvider_Graphics.md](OSProvider_Graphics.md).
 
+## iPhone host
+
+`RunIOS` always installs a hosted controller. Its dialog service reports unsupported
+operations to avoid the default desktop dialog substitution. The scene has one
+real window. The menu and main window share the same bitmap through
+`GuiHostedGraphicsResourceManager`. The existing hosted timer checks invalidation
+before starting a frame. The sample counts completed native render passes in
+`Window::EndFrame`, independently of timer ticks.
+
 ## Overview
 
 In standard mode, each GacUI window maps to a separate `NSWindow` (via `CocoaWindow`). In hosted mode, only **one** `NSWindow` exists. All other GacUI windows are "virtual" — they are `GuiHostedWindow` instances managed by `GuiHostedController`, which virtualizes `INativeWindowService`, `INativeScreenService`, and other services, and routes input, focus, and rendering to the correct virtual window.

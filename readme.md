@@ -1,6 +1,6 @@
-# iGac — macOS Port of GacUI
+# iGac — GacUI on macOS and iPhone
 
-macOS implementation of [GacUI](http://www.gaclib.net) using Cocoa and CoreGraphics/Quartz2D.
+Native [GacUI](http://www.gaclib.net) providers for Cocoa and UIKit share Core Graphics rendering.
 
 ## License
 
@@ -18,6 +18,7 @@ For developers maintaining this repo, run `./syncOrg.sh`, or clone the upstream 
 
 - Windows implementation is released in [the Release repo](https://github.com/vczh-libraries/Release)
 - Linux implementation is released in [the wGac repo](https://github.com/vczh-libraries/wGac)
+- iPhone hosted sample and platform provider are in `iOS/` (see [Building for iPhone](#building-for-iphone)).
 - macOS implementation is released in [the iGac repo](https://github.com/vczh-libraries/iGac)
 - HTML5 implementation is released in [the GacJS repo](https://github.com/vczh-libraries/GacJS)
 
@@ -77,6 +78,8 @@ See Homebrew's [package update instructions](https://docs.brew.sh/FAQ#how-do-i-u
 ```
 iGac/
 ├── Brewfile                   Homebrew formulae and development-tool casks
+├── iOS/                        UIKit controller, single-window host, sample and XCTest targets
+│   └── iGac.xcodeproj/         Shared iGac scheme for simulator and unsigned device builds
 ├── Mac/                        macOS platform implementation
 │   ├── NativeWindow/OSX/       Cocoa windowing (controller, window, view, input)
 │   │   ├── ServicesImpl/       Service implementations (screen, clipboard, dialog, ...)
@@ -253,6 +256,44 @@ received state and the TUI restriction.
 
 Each generated application also has an embedded-resource `.cpp` file. Full Control Test links `FullControlTestResource.cpp`, whose plugin loads the resource from compiled data; no `.bin` file is bundled or located at runtime.
 
+## Building for iPhone
+
+Use an Apple silicon Mac with full Xcode selected. The commands below use Xcode 27.2,
+the iOS 27.2 SDK and the iOS 27.2 Simulator runtime. The deployment target is iOS 17.
+Run each build from the repository root. The Xcode project uses the committed
+framework snapshot, without Homebrew, code generation or sibling repositories.
+
+Build for the ARM64 simulator.
+
+```bash
+xcodebuild -project iOS/iGac.xcodeproj -scheme iGac -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-simulator build
+```
+
+Compile and link the unsigned device app. This command does not install it.
+
+```bash
+xcodebuild -project iOS/iGac.xcodeproj -scheme iGac -destination 'generic/platform=iOS' -derivedDataPath build/ios-device CODE_SIGNING_ALLOWED=NO build
+```
+
+The sample uses GacUI controls for a bilingual travel list, check-in button,
+drop-down and display-only text field. The tests use a portrait iPhone 17 Pro
+with a 3× screen. Run in a fresh simulator without opening Simulator.app.
+
+```bash
+set -e
+device=$(xcrun simctl create iGac-Tests com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+trap 'xcrun simctl shutdown "$device" || echo "Simulator shutdown failed" >&2; xcrun simctl delete "$device"' EXIT
+xcrun simctl boot "$device"
+xcodebuild test -project iOS/iGac.xcodeproj -scheme iGac -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath build/ios-tests
+```
+
+The test result bundle includes Launch, Scrolled and Menu screenshots.
+XCUITest drives taps, scrolling and pinch. App-hosted XCTest sends touch samples
+directly to the same view to observe movement before release and simulate UIKit
+cancellation. Both use the regular application entry point. The sample exposes
+its current control values and frame count through the travel view's accessibility
+value. See [the iPhone provider](doc/OSProvider.md#iphone-provider) for limitations.
+
 ## Building
 
 ```bash
@@ -293,7 +334,7 @@ checks; Cocoa point-command automation and physical touch remain unsupported.
 Results belong in
 `<iGac repo>/TestMatrix_NativeRenderer.md`.
 
-iGac does not support native touch experience. The synchronized FullControlTest
+The macOS provider does not acquire native touch input. The synchronized FullControlTest
 includes Touching and TouchingList, but native touch acquisition and gesture
 checks are excluded. Existing empty point-listener callbacks satisfy the native
 interface; Cocoa point automation reports that input is unsupported. Raw Clock

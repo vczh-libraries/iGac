@@ -155,7 +155,15 @@ New windows start enabled. When `ShowModal` calls `owner->SetEnabled(false)`, th
 
 ## Native touch applicability
 
-iGac does not acquire native touch input in standard, hosted or remote-renderer
+On iPhone, `iOS/Window.mm` binds a multi-touch view to the scene's safe area.
+View coordinates and GacUI coordinates are both logical points. UIKit contact
+identity is the source token for `ProcessNativePointInput`. Cancellation ends
+the sequence with `Canceled_PlatformCanceled` and retires all contacts. The
+hosted controller routes accepted sequences to GacUI, which recognizes clicks
+and scrolls. The sample window accepts point events outside scroll views so a
+tap can dismiss a menu.
+
+The macOS provider does not acquire native touch input in standard, hosted or remote-renderer
 mode. The imported `INativeWindowListener` point callbacks already provide empty
 default implementations; Cocoa does not add a point acquisition or gesture
 recognition subsystem. Mouse, trackpad wheel and keyboard input retain their

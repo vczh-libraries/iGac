@@ -11,7 +11,14 @@
 
 #include "GuiGraphicsCoreGraphics.h"
 
+#include <TargetConditionals.h>
+#if TARGET_OS_IOS
+#include "AppleGraphics.h"
+using NSFont = UIFont;
+using NSColor = UIColor;
+#else
 #import <Cocoa/Cocoa.h>
+#endif
 
 namespace vl {
     
@@ -24,6 +31,10 @@ namespace vl {
             class CoreTextFontPackage
             {
             public:
+#if TARGET_OS_IOS
+                UIFont* font;
+                NSMutableDictionary* attributes;
+#else
                 __unsafe_unretained NSFont*                 font;
                 __unsafe_unretained NSMutableDictionary*    attributes;
                 
@@ -39,6 +50,7 @@ namespace vl {
                     CFRelease(attributes);
                     CFRelease(font);
                 }
+#endif
                 
             };
             
@@ -94,9 +106,15 @@ namespace vl {
                 WString                     oldText;
                 vint                        oldMaxWidth;
                 
+#if TARGET_OS_IOS
+                NSString* nsText;
+                NSMutableParagraphStyle* nsParagraphStyle;
+                NSMutableDictionary* nsAttributes;
+#else
                 __unsafe_unretained NSString*                   nsText;
                 __unsafe_unretained NSMutableParagraphStyle*    nsParagraphStyle;
                 __unsafe_unretained NSMutableDictionary*        nsAttributes;
+#endif
                 Ptr<CoreTextFontPackage>                        coreTextFont;
              
                 void CreateFont();

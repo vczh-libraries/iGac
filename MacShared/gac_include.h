@@ -41,7 +41,7 @@ public:
 
     void Load(bool controllerUnrelatedPlugins, bool controllerRelatedPlugins)override
     {
-        auto theme = Ptr(new darkskin::Theme);
+        auto theme = vl::Ptr(new darkskin::Theme);
         if (!GetHostedApplication())
         {
             theme->PreferCustomFrameWindow = Nullable<bool>(false);

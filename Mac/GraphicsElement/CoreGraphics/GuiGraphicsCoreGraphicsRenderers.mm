@@ -8,10 +8,15 @@
 
 #include "GuiGraphicsCoreGraphicsRenderers.h"
 
+#if TARGET_OS_IOS
+static const auto rendererColorSpace = kCGColorSpaceSRGB;
+#else
 #include "../../NativeWindow/OSX/CocoaHelper.h"
 #include "../../NativeWindow/OSX/ServicesImpl/CocoaImageService.h"
 
 #import <Cocoa/Cocoa.h>
+static const auto rendererColorSpace = kCGColorSpaceGenericRGB;
+#endif
 #import <CoreGraphics/CoreGraphics.h>
 
 static float SCALING_FACTOR = 1.0f;
@@ -22,7 +27,11 @@ namespace vl {
         
         namespace elements_coregraphics {
             
+#if TARGET_OS_IOS
+            using namespace ios;
+#else
             using namespace osx;
+#endif
             
 #define IMPLEMENT_ELEMENT_RENDERER(TRENDERER)\
     TRENDERER::TRENDERER()\
@@ -109,7 +118,7 @@ namespace vl {
             cgGradient(0),
             cgColorSpace(0)
             {
-                cgColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceGenericRGB);
+                cgColorSpace = CGColorSpaceCreateWithName(rendererColorSpace);
             }
             
             GuiGradientBackgroundElementRenderer::~GuiGradientBackgroundElementRenderer()
@@ -275,34 +284,48 @@ namespace vl {
             nsAttributes(0)
             {
                 nsParagraphStyle = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
+#if !TARGET_OS_IOS
                 CFRetain(nsParagraphStyle);
+#endif
             }
             
             GuiSolidLabelElementRenderer::~GuiSolidLabelElementRenderer()
             {
+#if TARGET_OS_IOS
+                if (coreTextFont) GetCoreGraphicsResourceManager()->DestroyCoreTextFont(oldFont);
+#else
                 if(nsAttributes)
                     CFRelease(nsAttributes);
                 if(nsText)
                     CFRelease(nsText);
                 if(nsParagraphStyle)
                     CFRelease(nsParagraphStyle);
+#endif
             }
             
             void GuiSolidLabelElementRenderer::CreateFont()
             {
                 FontProperties font = element->GetFont();
+#if TARGET_OS_IOS
+                if (coreTextFont) GetCoreGraphicsResourceManager()->DestroyCoreTextFont(oldFont);
+#else
                 GetCoreGraphicsResourceManager()->DestroyCoreTextFont(oldFont);
                 
                 
                 if(coreTextFont)
                     coreTextFont->Release();
+#endif
                 coreTextFont = GetCoreGraphicsResourceManager()->CreateCoreTextFont(font);
+#if !TARGET_OS_IOS
                 coreTextFont->Retain();
-                
+
                 if(nsAttributes)
                     CFRelease(nsAttributes);
+#endif
                 nsAttributes = [NSMutableDictionary dictionaryWithDictionary:coreTextFont->attributes];
+#if !TARGET_OS_IOS
                 CFRetain(nsAttributes);
+#endif
                 
                 [nsAttributes setObject:nsParagraphStyle forKey:NSParagraphStyleAttributeName];
                 CreateColor();
@@ -351,7 +374,11 @@ namespace vl {
             {
                 CGRect rect = [nsText boundingRectWithSize:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX)
                                                    options:NSStringDrawingUsesLineFragmentOrigin
+#if TARGET_OS_IOS
+                                                          attributes:nsAttributes context:nil];
+#else
                                                 attributes:nsAttributes];
+#endif
                 
                 minSize = Size(element->GetEllipse() ? 0 : rect.size.width, rect.size.height);
             }
@@ -413,8 +440,10 @@ namespace vl {
                 
                 if(!element->GetEllipse() && !element->GetMultiline() && !element->GetWrapLine())
                 {
+#if !TARGET_OS_IOS
                     [coreTextFont->font set];
-                    [nsText drawAtPoint:NSMakePoint(x, y) withAttributes:nsAttributes];
+#endif
+                    [nsText drawAtPoint:CGPointMake(x, y) withAttributes:nsAttributes];
                 }
                 else
                 {
@@ -449,8 +478,10 @@ namespace vl {
                 
                 oldText = element->GetText();
                 
+#if !TARGET_OS_IOS
                 if(nsText)
                     CFRelease(nsText);
+#endif
                 if(oldFont.fontFamily == L"Webdings" && oldText.Length() > 0)
                 {
                     // map webdings to unicode
@@ -470,15 +501,21 @@ namespace vl {
                         }
                     }
                     
+#if TARGET_OS_IOS
+                    nsText = WStringToNSString(WString::CopyFrom(wsStr, oldText.Length()));
+#else
                     nsText = osx::WStringToNSString(wsStr);
+#endif
                     delete[] wsStr;
                 }
                 else
                 {
-                    nsText = osx::WStringToNSString(element->GetText());
+                    nsText = WStringToNSString(element->GetText());
                 }
+#if !TARGET_OS_IOS
                 if(nsText)
                     CFRetain(nsText);
+#endif
                
                 UpdateMinSize();
             }
@@ -489,7 +526,7 @@ namespace vl {
             cgBorderPath(0),
             cgColorSpace(0)
             {
-                cgColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceGenericRGB);
+                cgColorSpace = CGColorSpaceCreateWithName(rendererColorSpace);
             }
             
             GuiPolygonElementRenderer::~GuiPolygonElementRenderer()
@@ -668,7 +705,12 @@ namespace vl {
 
                 if(element->GetImage())
                 {
+#if TARGET_OS_IOS
+                    auto frame = dynamic_cast<ios::ImageFrame*>(element->GetImage()->GetFrame(element->GetFrameIndex()));
+                    CHECK_ERROR(frame, L"Expected an iOS image frame.");
+#else
                     CocoaImageFrame* frame = static_cast<CocoaImageFrame*>(element->GetImage()->GetFrame(element->GetFrameIndex()));
+#endif
                     
                     CGImageRef image = element->GetEnabled() ? frame->GetCGImage() : GetDisabledImage(frame->GetCGImage());
                     
@@ -964,7 +1006,7 @@ namespace vl {
 
             GuiInnerShadowElementRenderer::GuiInnerShadowElementRenderer()
             {
-                cgColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceGenericRGB);
+                cgColorSpace = CGColorSpaceCreateWithName(rendererColorSpace);
             }
 
             GuiInnerShadowElementRenderer::~GuiInnerShadowElementRenderer()
@@ -1077,10 +1119,14 @@ namespace vl {
                 CGContextRef context = GetCurrentCGContextFromRenderTarget();
                 CGContextSaveGState(context);
 
+#if TARGET_OS_IOS
+                CGContextSetStrokeColorWithColor(context, UIColor.systemBlueColor.CGColor);
+#else
                 NSColor *focusColor = [NSColor keyboardFocusIndicatorColor];
                 CGFloat r = 0, g = 0, b = 0, a = 1;
                 [[focusColor colorUsingColorSpace:[NSColorSpace sRGBColorSpace]] getRed:&r green:&g blue:&b alpha:&a];
                 CGContextSetRGBStrokeColor(context, r, g, b, a);
+#endif
 
                 CGFloat dashPattern[] = { 1.0, 1.0 };
                 CGContextSetLineDash(context, 0, dashPattern, 2);

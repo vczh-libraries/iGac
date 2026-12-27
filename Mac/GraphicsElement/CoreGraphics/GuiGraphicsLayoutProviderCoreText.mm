@@ -8,9 +8,18 @@
 
 #include "GuiGraphicsLayoutProviderCoreText.h"
 
+#include <TargetConditionals.h>
+#if TARGET_OS_IOS
+#include "AppleGraphics.h"
+using NSFontTraitMask = UIFontDescriptorSymbolicTraits;
+constexpr auto NSBoldFontMask = UIFontDescriptorTraitBold;
+constexpr auto NSItalicFontMask = UIFontDescriptorTraitItalic;
+static NSString* const GAC_APPLE_DEFAULT_FONT_FAMILY_NAME = @"";
+#else
 #include "../../NativeWindow/OSX/CocoaHelper.h"
 #include "../../NativeWindow/OSX/CocoaNativeController.h"
 #include "../../NativeWindow/OSX/ServicesImpl/CocoaImageService.h"
+#endif
 
 #include "GuiGraphicsCoreGraphics.h"
 #include "GuiGraphicsCoreGraphicsRenderers.h"
@@ -26,13 +35,17 @@ public:
     virtual IGuiGraphicsParagraphCallback* GetParagraphCallback() = 0;
 };
 
+#if TARGET_OS_IOS
+@interface GuiElementsTextCell: NSObject
+#else
 @interface GuiElementsTextCell: NSObject<NSTextAttachmentCell>
 {
     NSTextAttachment* attachment;
 }
+#endif
 
 @property (nonatomic) NSRange textRange;
-@property (nonatomic) NSRect cellFrame;
+@property (nonatomic) CGRect cellFrame;
 @property (nonatomic) vl::Ptr<IGuiGraphicsElement> graphicsElement;
 @property (nonatomic) IGuiGraphicsParagraph::InlineObjectProperties properties;
 @property (nonatomic) IGuiTextCellCallback* callback;
@@ -61,7 +74,7 @@ public:
 }
 
 
-- (void)draw:(NSRect)cellFrame
+- (void)draw:(CGRect)cellFrame
 {
     _cellFrame = cellFrame;
     
@@ -103,6 +116,7 @@ public:
     
 }
 
+#if !TARGET_OS_IOS
 - (void)drawWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
 {
     [self draw:cellFrame];
@@ -168,6 +182,7 @@ public:
     _cellFrame = NSMakeRect(position.x, position.y, _properties.size.x, _properties.size.y);
     return NSMakeRect(0, 0, _properties.size.x, _properties.size.y);
 }
+#endif
 
 @end
 
@@ -177,7 +192,11 @@ namespace vl {
         
         using namespace elements;
         using namespace collections;
+#if TARGET_OS_IOS
+        using namespace ios;
+#else
         using namespace osx;
+#endif
         
         namespace elements_coregraphics {
             
@@ -267,6 +286,27 @@ namespace vl {
                 IGuiGraphicsParagraphCallback*          paraCallback;
                 vl::presentation::Point                 paraOffset;
                 
+                void UpdateContainerWidth()
+                {
+                    CGFloat containerWidth = wrapLine && maxWidth != -1 ? maxWidth : CGFLOAT_MAX;
+#if TARGET_OS_IOS
+                    textContainer.size = CGSizeMake(containerWidth, CGFLOAT_MAX);
+#else
+                    [textContainer setContainerSize:NSMakeSize(containerWidth, CGFLOAT_MAX)];
+#endif
+                }
+
+                static NSFont* DefaultFont()
+                {
+#if TARGET_OS_IOS
+                    auto controller = GetIOSController();
+#else
+                    auto controller = GetOSXNativeController();
+#endif
+                    NSFont* font = CreateFontWithGacFont(controller->ResourceService()->GetDefaultFont());
+                    return font ?: CreateFontWithFontFamily(GAC_APPLE_DEFAULT_FONT_FAMILY_NAME, 0, 12);
+                }
+
             public:
                 // todo callback
                 CoreTextParagraph(IGuiGraphicsLayoutProvider* _provider, const WString& _text, ICoreGraphicsRenderTarget* _renderTarget, IGuiGraphicsParagraphCallback* _callback):
@@ -286,12 +326,7 @@ namespace vl {
                     graphicsElements.Add(TextRange(0, _text.Length()), 0);
                     backgroundColors.Add(TextRange(0, _text.Length()), Color(0, 0, 0, 0));
 
-                    FontProperties defaultFontProperties = GetOSXNativeController()->ResourceService()->GetDefaultFont();
-                    NSFont* defaultFont = CreateFontWithGacFont(defaultFontProperties);
-                    if (!defaultFont)
-                    {
-                        defaultFont = CreateFontWithFontFamily(GAC_APPLE_DEFAULT_FONT_FAMILY_NAME, 0, 12);
-                    }
+                    NSFont* defaultFont = DefaultFont();
                     textStorage = [[NSTextStorage alloc] initWithString:WStringToNSString(_text) attributes:@{
                         NSParagraphStyleAttributeName: [NSParagraphStyle defaultParagraphStyle],
                         NSFontAttributeName: defaultFont
@@ -310,7 +345,11 @@ namespace vl {
                     utf16Offsets[_text.Length()] = utf16;
                     nativeOffsets[utf16] = _text.Length();
 
+#if TARGET_OS_IOS
+                    textContainer = [[NSTextContainer alloc] initWithSize:CGSizeMake(maxWidth == -1 ? CGFLOAT_MAX : maxWidth, CGFLOAT_MAX)];
+#else
                     textContainer = [[NSTextContainer alloc] initWithContainerSize:NSMakeSize(maxWidth == -1 ? CGFLOAT_MAX : maxWidth, CGFLOAT_MAX)];
+#endif
                     layoutManager = [[NSLayoutManager alloc] init];
                     
                     [layoutManager addTextContainer:textContainer];
@@ -349,12 +388,7 @@ namespace vl {
                     NSMutableParagraphStyle* paragrahStyle = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
                     [paragrahStyle setLineBreakMode:value ? NSLineBreakByWordWrapping : NSLineBreakByClipping];
                     
-                    // When wrapLine=false, container must be wide enough to prevent wrapping
-                    // When wrapLine=true, container uses maxWidth
-                    CGFloat containerWidth = value
-                        ? (maxWidth != -1 ? maxWidth : CGFLOAT_MAX)
-                        : CGFLOAT_MAX;
-                    [textContainer setContainerSize:NSMakeSize(containerWidth, CGFLOAT_MAX)];
+                    UpdateContainerWidth();
                     
                     [textStorage beginEditing];
                     [textStorage enumerateAttributesInRange:NSMakeRange(0, textStorage.length)
@@ -383,11 +417,7 @@ namespace vl {
                 void SetMaxWidth(vint value) override
                 {
                     maxWidth = value;
-                    // When wrapLine=false, container stays wide regardless of maxWidth
-                    CGFloat containerWidth = wrapLine
-                        ? (value != -1 ? value : CGFLOAT_MAX)
-                        : CGFLOAT_MAX;
-                    [textContainer setContainerSize:NSMakeSize(containerWidth, CGFLOAT_MAX)];
+                    UpdateContainerWidth();
                     needFormatData = true;
                 }
                 
@@ -449,7 +479,11 @@ namespace vl {
                         {
                             [textStorage removeAttribute:NSFontAttributeName range:range];
                             
+#if TARGET_OS_IOS
+                            font = CreateFontWithFontFamily(WStringToNSString(value), font.fontDescriptor.symbolicTraits, font.pointSize);
+#else
                             font = [[NSFontManager sharedFontManager] convertFont:font toFamily:WStringToNSString(value)];
+#endif
                         }
                         
                         if(!font)
@@ -478,7 +512,11 @@ namespace vl {
                          if(font)
                          {
                              [textStorage removeAttribute:NSFontAttributeName range:range];
+#if TARGET_OS_IOS
+                             font = [font fontWithSize:value];
+#else
                              font = [[NSFontManager sharedFontManager] convertFont:font toSize:value];
+#endif
                          }
                          if(!font)
                          {
@@ -509,6 +547,10 @@ namespace vl {
                          if(font)
                          {
                              [textStorage removeAttribute:NSFontAttributeName range:range];
+#if TARGET_OS_IOS
+                             auto descriptor = [font.fontDescriptor fontDescriptorWithSymbolicTraits:traitMask];
+                             if (descriptor) font = [UIFont fontWithDescriptor:descriptor size:font.pointSize];
+#else
                            //  font = [[NSFontManager sharedFontManager] convertFont:font toNotHaveTrait:traitMask];
                              
                              NSFontDescriptor* desp = font.fontDescriptor;
@@ -521,6 +563,7 @@ namespace vl {
                                                                                traits:traitMask
                                                                                weight:5
                                                                                  size:originalSize];
+#endif
                              
                          }
                          if(!font)
@@ -641,7 +684,11 @@ namespace vl {
                     textCell.textRange = NSMakeRange(start, length);
                     
                     NSTextAttachment* attachment = [[NSTextAttachment alloc] init];
+#if TARGET_OS_IOS
+                    attachment.bounds = CGRectMake(0, 0, properties.size.x, properties.size.y);
+#else
                     [attachment setAttachmentCell:textCell];
+#endif
                     
                     NSAttributedString* attachmentStr = [NSAttributedString attributedStringWithAttachment:attachment];
                     
@@ -712,13 +759,12 @@ namespace vl {
                     {
                         // Empty text: NSLayoutManager reports 0 height since there are no glyphs.
                         // Match D2D/GDI behavior: return the default font's line height.
-                        FontProperties defaultFontProperties = GetOSXNativeController()->ResourceService()->GetDefaultFont();
-                        NSFont* font = CreateFontWithGacFont(defaultFontProperties);
-                        if (!font)
-                        {
-                            font = CreateFontWithFontFamily(GAC_APPLE_DEFAULT_FONT_FAMILY_NAME, 0, 12);
-                        }
+                        NSFont* font = DefaultFont();
+#if TARGET_OS_IOS
+                        size.height = font.lineHeight;
+#else
                         size.height = [layoutManager defaultLineHeightForFont:font];
+#endif
                     }
                     return Size(wrapLine ? 0 : size.width, size.height);
                 }
@@ -788,13 +834,21 @@ namespace vl {
                         }
                     }
                     
-                    NSRect rect = NSMakeRect((CGFloat)bounds.Left(),
+                    CGRect rect = CGRectMake((CGFloat)bounds.Left(),
                                              (CGFloat)bounds.Top(),
                                              maxWidth,
                                              CGFLOAT_MAX);
                     
                     NSRange glyphRange = [layoutManager glyphRangeForTextContainer:textContainer];
                     [layoutManager drawGlyphsForGlyphRange:glyphRange atPoint:rect.origin];
+#if TARGET_OS_IOS
+                    for (GuiElementsTextCell* cell in textCellStorage)
+                    {
+                        auto range = [layoutManager glyphRangeForCharacterRange:NSMakeRange(utf16Offsets[cell.textRange.location], 1) actualCharacterRange:nullptr];
+                        auto frame = [layoutManager boundingRectForGlyphRange:range inTextContainer:textContainer];
+                        [cell draw:CGRectOffset(frame, rect.origin.x, rect.origin.y)];
+                    }
+#endif
 
                     if(caretVisible && caretColor.a > 0)
                     {
@@ -949,12 +1003,16 @@ namespace vl {
                 {
                     GenerateFormatData();
                     
-                    NSPoint nsp = NSMakePoint(point.x, point.y);
+                    CGPoint nsp = CGPointMake(point.x, point.y);
                     for(vint i=0; i<inlineElements.Count(); ++i)
                     {
                         GuiElementsTextCell* cell = inlineElements.Values().Get(i).textCell;
                         
+#if TARGET_OS_IOS
+                        if(CGRectContainsPoint(cell.cellFrame, nsp))
+#else
                         if(NSPointInRect(nsp, cell.cellFrame))
+#endif
                         {
                             IGuiGraphicsElement* element = 0;
                             if(GetMap(graphicsElements, cell.textRange.location, element) && element)
@@ -1047,7 +1105,11 @@ namespace vl {
                         auto bounding = [layoutManager boundingRectForGlyphRange:cluster inTextContainer:textContainer];
                         auto attrs = [textStorage attributesAtIndex:storageRange.location effectiveRange:nullptr];
                         NSFont* font = [attrs objectForKey:NSFontAttributeName];
+#if TARGET_OS_IOS
+                        auto fontLineHeight = font ? font.lineHeight : bounding.size.height;
+#else
                         auto fontLineHeight = font ? [layoutManager defaultLineHeightForFont:font] : bounding.size.height;
+#endif
                         CGFloat yOffset = 0;
                         if(cell)
                         {
@@ -1055,11 +1117,15 @@ namespace vl {
                         }
                         else if(bounding.size.height != fontLineHeight)
                         {
+#if TARGET_OS_IOS
+                            auto baseline = bounding.size.height - [layoutManager locationForGlyphAtIndex:cluster.location].y;
+#else
                             auto baseline = [[layoutManager typesetter] baselineOffsetInLayoutManager:layoutManager glyphIndex:cluster.location];
+#endif
                             yOffset = bounding.size.height - baseline - [font descender] - fontLineHeight + 1;
                         }
                         glyphBoundingRects.Add(start, BoundingMetrics(start, end - start, fontLineHeight, yOffset,
-                            Rect(bounding.origin.x, bounding.origin.y, NSMaxX(bounding), NSMaxY(bounding))));
+                            Rect(bounding.origin.x, bounding.origin.y, CGRectGetMaxX(bounding), CGRectGetMaxY(bounding))));
                         for(vint i = start; i < end; i++) charBoundingMetricsMap[i] = start;
                         start = end;
                     }
@@ -1078,7 +1144,7 @@ namespace vl {
                         if(contentEnd > start && paragraphText[contentEnd - 1] == L'\r') contentEnd--;
                         for(vint i = start; i < end; i++) charLineFragmentsMap.Set(i, metrics.Count());
                         metrics.Add(BoundingMetrics(start, contentEnd - start, bounds.size.height, 0,
-                            Rect(bounds.origin.x, bounds.origin.y, NSMaxX(bounds), NSMaxY(bounds))));
+                            Rect(bounds.origin.x, bounds.origin.y, CGRectGetMaxX(bounds), CGRectGetMaxY(bounds))));
                         glyphIndex = NSMaxRange(lineRange);
                     }
                     CopyFrom(lineFragments, metrics);

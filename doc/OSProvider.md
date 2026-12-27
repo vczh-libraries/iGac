@@ -6,6 +6,22 @@ For window management (INativeWindow, CocoaWindow, popups, child windows), see [
 For graphics rendering (CoreGraphics backend, element renderers, text layout), see [OSProvider_Graphics.md](OSProvider_Graphics.md).
 For hosted mode (single-window rendering, virtual windows), see [OSProvider_HostedMode.md](OSProvider_HostedMode.md).
 
+## iPhone provider
+
+`iOS/Controller.mm` installs the UIKit controller and a hosted controller.
+The regular `CoreGraphicsMain` → `GuiApplicationMain` → `GuiMain` path reaches
+`UIApplicationMain` through the native window service's `Run`. A single UIKit
+scene supplies the safe-area view. The main run loop executes pending
+`SharedAsyncService` work and invokes the native `SharedCallbackService`
+timer. The controller owns the timer and invalidates it on stop.
+
+The example uses static images and a display-only text box. Native dialogs,
+clipboard access and image encoding raise unsupported-operation errors.
+Global shortcuts and automation report unavailability. Keyboard input and
+desktop window decorations are unavailable. The project force-includes
+`iOS/ProcessSupport.h` only for the imported POSIX provider so an attempt
+to launch a redirected child fails on iOS.
+
 ## Overview
 
 GacUI defines a set of platform abstraction interfaces in `Import/GacUI.h`. The macOS port implements these under `Mac/`:
