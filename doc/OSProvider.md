@@ -13,12 +13,18 @@ The regular `CoreGraphicsMain` → `GuiApplicationMain` → `GuiMain` path reach
 `UIApplicationMain` through the native window service's `Run`. A single UIKit
 scene supplies the safe-area view. The main run loop executes pending
 `SharedAsyncService` work and invokes the native `SharedCallbackService`
-timer. The controller owns the timer and invalidates it on stop.
+timer. The controller tracks the requested timer state separately from scene
+activation. It invalidates the main run loop timer on deactivation and restores
+it on activation only if still requested. This pauses the hosted render loop
+and async pump together while retaining the GacUI window and current editor.
 
-The example uses static images and a display-only text box. Native dialogs,
-clipboard access and image encoding raise unsupported-operation errors.
-Global shortcuts and automation report unavailability. Keyboard input and
-desktop window decorations are unavailable. The project force-includes
+The [text input bridge](OSProvider_Window.md#iphone-text-input) handles
+single-line and multiline text boxes. `iOS/Clipboard.h` implements the text
+clipboard service with the general UIPasteboard and local-only writes.
+Documents supply plain text. Images and rich formats are unsupported.
+Native dialogs and image encoding raise unsupported-operation errors.
+Global shortcuts and automation report unavailability. Desktop window
+decorations are unavailable. The project force-includes
 `iOS/ProcessSupport.h` only for the imported POSIX provider so an attempt
 to launch a redirected child fails on iOS.
 

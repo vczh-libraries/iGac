@@ -179,6 +179,29 @@ skipped, while Raw Clock and ordinary mouse/keyboard checks remain applicable.
 GacJS browser touch input on macOS has its own acquisition path and is still
 verified separately.
 
+## iPhone text input
+
+`iOS/Input.mm` locates the focused editable GacUI text box in the active
+hosted window. A UITextView covers its interior for the lifetime of the
+focus. UIKit draws the selection and marked text, handles candidates and
+performs grapheme deletion. On commit the bridge compares Unicode scalars,
+applies the changed span through EditText and maps the UTF-16 selection to
+GacUI paragraph and column positions. Return ends single-line editing and
+inserts a paragraph in multiline boxes. A touch outside commits unfinished
+input to the old box before the next Point sequence. A disposed flag
+guards callbacks when the control is destroyed.
+
+A nonzero password character selects secure password input. Prediction,
+correction, spelling, capitalization, smart punctuation, smart insertion
+and writing tools are disabled. Copy and cut are blocked for these fields.
+In ordinary fields copy, cut and paste use GacUI's document commands.
+
+The keyboard layout guide limits the hosting view from below. Size changes
+rebuild its bitmap at screen scale and notify the hosted window via Moved.
+If the entire box still does not fit, the host translates upward by the
+overflow. Touch positions remain local to the host. Ending editing restores
+the translation. The sample hides its banner and menu on short viewports.
+
 ## CocoaBaseView
 
 **File:** `Mac/NativeWindow/OSX/CocoaBaseView.mm`

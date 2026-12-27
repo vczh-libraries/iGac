@@ -12,6 +12,9 @@ using namespace vl::presentation;
 
 - (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event
 {
+    // Touches inside the editor go directly to UIKit. Resolve the previous
+    // composition before the Point sequence can change the GacUI focus.
+    [self finishEditing];
     _host->Touches(touches, NativePointEvent::Down);
 }
 
@@ -23,6 +26,7 @@ using namespace vl::presentation;
 - (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event
 {
     _host->Touches(touches, NativePointEvent::Up);
+    [self updateEditor];
 }
 
 - (void)touchesCancelled:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event
@@ -45,7 +49,7 @@ namespace vl::presentation::ios
         return true;
     }
 
-    void Window::Layout(UIView* content)
+    void Window::Layout(GacView* content)
     {
         NativeSize next((vint)content.bounds.size.width, (vint)content.bounds.size.height);
         auto density = content.window.screen.scale;
@@ -54,6 +58,7 @@ namespace vl::presentation::ios
         size = next;
         scale = density;
         view.contentScaleFactor = scale;
+        view.contentMode = UIViewContentModeTopLeft;
         if (context) CGContextRelease(context);
         auto colors = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         context = CGBitmapContextCreate(nullptr, size.x.value * scale, size.y.value * scale, 8, 0, colors,
@@ -109,6 +114,14 @@ namespace vl::presentation::ios
         view.hidden = YES;
         for (auto listener : listeners) listener->AfterClosing();
         for (auto listener : listeners) listener->Closed();
+    }
+
+    void Window::ReturnKey()
+    {
+        NativeWindowKeyInfo key;
+        key.code = VKEY::KEY_RETURN;
+        for (auto listener : listeners) listener->KeyDown(key);
+        for (auto listener : listeners) listener->KeyUp(key);
     }
 
     void Window::Touches(NSSet<UITouch*>* touches, NativePointEvent event)

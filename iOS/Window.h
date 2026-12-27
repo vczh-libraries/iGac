@@ -1,6 +1,19 @@
 #pragma once
 #include "AppleGraphics.h"
 
+namespace vl::presentation::ios { class Window; }
+@class GacEditor;
+
+@interface GacView : UIView
+@property(nonatomic, assign) vl::presentation::ios::Window* host;
+@property(nonatomic, strong) GacEditor* editor;
+@end
+
+@interface GacView (Input)
+- (void)updateEditor;
+- (void)finishEditing;
+@end
+
 namespace vl::presentation::ios
 {
     class Window final : public Object, public INativeWindow, public INativeScreen
@@ -13,13 +26,16 @@ namespace vl::presentation::ios
         INativeCursor* cursor = nullptr;
         bool enabled = true;
         bool visible = false;
-        UIView* view = nil;
+        GacView* view = nil;
         CGContextRef context = nullptr;
         CGFloat scale = 1;
     public:
         vint frames = 0;
+        vint ticks = 0;
+        GacView* Content() const { return view; }
+        void ReturnKey();
         ~Window();
-        void Layout(UIView* content);
+        void Layout(GacView* content);
         void Touches(NSSet<UITouch*>* touches, NativePointEvent event);
         void CancelTouches(PointSequenceEndReason reason);
         vint ContactCount() const { return points.contacts.Count(); }
@@ -109,9 +125,5 @@ namespace vl::presentation::ios
         void SupressAlt() override {}
     };
 }
-
-@interface GacView : UIView
-@property(nonatomic, assign) vl::presentation::ios::Window* host;
-@end
 
 int RunIOS(int argc, char** argv, Class contentClass);

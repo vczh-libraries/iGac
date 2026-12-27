@@ -5,14 +5,23 @@
 @end
 @implementation InterfaceTests
 
-- (UIImage*)save:(NSString*)name app:(XCUIApplication*)app
+- (UIImage*)save:(NSString*)name
 {
-    XCUIScreenshot* screenshot = app.screenshot;
-    XCTAttachment* shot = [XCTAttachment attachmentWithScreenshot:screenshot];
+    UIImage* image = XCUIScreen.mainScreen.screenshot.image;
+    // A landscape UIImage can still carry a portrait CGImage. Apply its
+    // orientation before both pixel assertions and attachment export.
+    if (image.imageOrientation != UIImageOrientationUp)
+    {
+        UIGraphicsImageRenderer* renderer = [[UIGraphicsImageRenderer alloc] initWithSize:image.size];
+        image = [renderer imageWithActions:^(UIGraphicsImageRendererContext* context) {
+            [image drawAtPoint:CGPointZero];
+        }];
+    }
+    XCTAttachment* shot = [XCTAttachment attachmentWithData:UIImagePNGRepresentation(image) uniformTypeIdentifier:@"public.png"];
     shot.name = name;
     shot.lifetime = XCTAttachmentLifetimeKeepAlways;
     [self addAttachment:shot];
-    return screenshot.image;
+    return image;
 }
 
 - (NSInteger)read:(NSString*)field on:(XCUIElement*)page
@@ -71,7 +80,7 @@
         return [origin coordinateWithOffset:CGVectorMake(middle, y)];
     };
     NSLog(@"Launch %@ %@", page.value, NSStringFromCGRect(page.frame));
-    UIImage* launch = [self save:@"Launch" app:app];
+    UIImage* launch = [self save:@"Launch"];
     CGFloat scale = CGImageGetWidth(launch.CGImage) / app.frame.size.width;
     XCTAssertEqual(scale, 3);
     [self checkHeader:launch page:page.frame scale:scale];
@@ -85,7 +94,7 @@
     XCTAssertEqual([self read:@"clicks" on:page], 2);
     [at(630) pressForDuration:0.15 thenDragToCoordinate:at(410)];
     NSLog(@"Scrolled %@", page.value);
-    [self save:@"Scrolled" app:app];
+    [self save:@"Scrolled"];
     XCTAssertEqualWithAccuracy([self read:@"scroll" on:page], 220, 8);
     [page pinchWithScale:0.6 velocity:-1];
     NSLog(@"Pinch %@", page.value);
@@ -94,7 +103,7 @@
 
     [at(175) tap];
     NSLog(@"Menu %@", page.value);
-    [self save:@"Menu" app:app];
+    [self save:@"Menu"];
     XCTAssertEqual([self read:@"open" on:page], 1);
     XCTAssertEqual(app.windows.count, 1u);
     [at(235) tap];
@@ -112,5 +121,102 @@
     NSInteger after = [self read:@"frames" on:page];
     NSLog(@"Idle frames in five seconds: %ld -> %ld", (long)frames, (long)after);
     XCTAssertEqual(frames, after);
+}
+
+- (void)tapButton:(XCUIElement*)page
+{
+    XCUICoordinate* origin = [page coordinateWithNormalizedOffset:CGVectorMake(0, 0)];
+    [[origin coordinateWithOffset:CGVectorMake(90, 117)] tap];
+    XCTAssertEqual([self read:@"clicks" on:page], 1);
+}
+
+- (void)testKeyboardAndBackground
+{
+    XCUIApplication* app = [XCUIApplication new];
+    [app launch];
+    XCUIElement* page = app.otherElements[@"travel"];
+    XCTAssertTrue([page waitForExistenceWithTimeout:10]);
+    XCUIElement* keyboard = app.keyboards.firstMatch;
+    CGRect before = page.frame;
+    XCTAssertFalse(keyboard.exists);
+    XCTAssertEqualWithAccuracy([self read:@"bottom" on:page], before.size.height - 16, 2);
+    [self save:@"BeforeKeyboard"];
+    [[[page coordinateWithNormalizedOffset:CGVectorMake(0, 1)] coordinateWithOffset:CGVectorMake(90, -48)] tap];
+    XCTAssertTrue([keyboard waitForExistenceWithTimeout:5]);
+    [app.keys[@"n"] tap];
+    [app.keys[@"i"] tap];
+    XCTAssertEqualObjects(app.textViews.firstMatch.value, @"ni");
+    XCTAssertTrue([page.value hasSuffix:@"notes="], @"%@", page.value);
+    XCUIElement* candidate = app.cells[@"你"];
+    XCTAssertTrue([candidate waitForExistenceWithTimeout:3]);
+    [self save:@"Marked"];
+    [candidate tap];
+    XCTAssertTrue([page.value hasSuffix:@"notes=你"], @"%@", page.value);
+    [app typeText:@"Go"];
+    XCTAssertTrue([page.value hasSuffix:@"notes=你Go"], @"%@", page.value);
+    NSInteger top = [self read:@"top" on:page];
+    NSInteger bottom = [self read:@"bottom" on:page];
+    NSLog(@"Editing %@ page=%@ keyboard=%@", page.value, NSStringFromCGRect(page.frame), NSStringFromCGRect(keyboard.frame));
+    XCTAssertGreaterThanOrEqual(top, 0);
+    XCTAssertLessThan(page.frame.size.height, before.size.height);
+    XCTAssertEqualWithAccuracy(CGRectGetMinY(app.textViews.firstMatch.frame), CGRectGetMinY(page.frame) + top + 2, 1);
+    XCTAssertLessThanOrEqual(CGRectGetMaxY(app.textViews.firstMatch.frame), CGRectGetMaxY(page.frame));
+    XCTAssertEqual(bottom - top, 64);
+    XCTAssertLessThanOrEqual(CGRectGetMinY(page.frame) + bottom, CGRectGetMinY(keyboard.frame));
+    [self save:@"Keyboard"];
+    NSInteger frames = [self read:@"frames" on:page];
+    NSInteger ticks = [self read:@"ticks" on:page];
+    [XCUIDevice.sharedDevice pressButton:XCUIDeviceButtonHome];
+    XCTAssertTrue([app waitForState:XCUIApplicationStateRunningBackground timeout:5] ||
+                  app.state == XCUIApplicationStateRunningBackgroundSuspended);
+    [NSThread sleepForTimeInterval:1];
+    [app activate];
+    XCTAssertTrue([keyboard waitForExistenceWithTimeout:5]);
+    XCTAssertEqual([self read:@"resumes" on:page], 1);
+    XCTAssertEqual([self read:@"bgFrames" on:page], 0);
+    XCTAssertEqual([self read:@"bgTicks" on:page], 0);
+    XCTAssertTrue([page.value hasSuffix:@"notes=你Go"]);
+    [app typeText:@"!"];
+    NSLog(@"Resumed %@", page.value);
+    XCTAssertTrue([page.value hasSuffix:@"notes=你Go!"]);
+    XCTAssertGreaterThan([self read:@"frames" on:page], frames);
+    XCTAssertGreaterThan([self read:@"ticks" on:page], ticks);
+    [self tapButton:page];
+    XCTAssertTrue([keyboard waitForNonExistenceWithTimeout:5]);
+    XCTAssertTrue(CGRectEqualToRect(before, page.frame));
+    XCTAssertEqualWithAccuracy([self read:@"bottom" on:page], before.size.height - 16, 2);
+    [self save:@"AfterKeyboard"];
+}
+
+- (void)testRotation
+{
+    XCUIApplication* app = [XCUIApplication new];
+    [app launch];
+    XCUIElement* page = app.otherElements[@"travel"];
+    XCTAssertTrue([page waitForExistenceWithTimeout:10]);
+    CGRect portrait = page.frame;
+    XCTAssertGreaterThan(portrait.size.height, portrait.size.width);
+    [self save:@"Portrait"];
+    [self addTeardownBlock:^{ XCUIDevice.sharedDevice.orientation = UIDeviceOrientationPortrait; }];
+    XCUIDevice.sharedDevice.orientation = UIDeviceOrientationLandscapeLeft;
+    NSPredicate* rotated = [NSPredicate predicateWithBlock:^BOOL(XCUIElement* view, NSDictionary* bindings) {
+        CGRect frame = view.frame;
+        return frame.size.width > frame.size.height && fabs(frame.size.height - 16 - [self read:@"bottom" on:view]) < 1;
+    }];
+    [self expectationForPredicate:rotated evaluatedWithObject:page handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertGreaterThan(page.frame.size.width, page.frame.size.height);
+    UIImage* landscape = [self save:@"Landscape"];
+    XCTAssertTrue(CGSizeEqualToSize(landscape.size, app.frame.size));
+    [self checkHeader:landscape page:page.frame scale:3];
+    XCTAssertEqualWithAccuracy([self read:@"left" on:page], page.frame.size.width / 2 + 8, 1);
+    XCTAssertEqualWithAccuracy([self read:@"bottom" on:page], page.frame.size.height - 16, 2);
+    [self tapButton:page];
+    XCUIDevice.sharedDevice.orientation = UIDeviceOrientationPortrait;
+    NSPredicate* restored = [NSPredicate predicateWithBlock:^BOOL(XCUIElement* view, NSDictionary* bindings) {
+        return CGRectEqualToRect(portrait, view.frame);
+    }];
+    [self expectationForPredicate:restored evaluatedWithObject:page handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
 }
 @end

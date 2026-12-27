@@ -1,4 +1,5 @@
 #include "Window.h"
+#include "Clipboard.h"
 #include "../Mac/NativeWindow/OSX/CoreGraphics/CoreGraphicsApp.h"
 #include <clocale>
 
@@ -25,6 +26,8 @@ namespace vl::presentation::ios
         ios::ImageService images;
         FontProperties font;
         NSTimer* timer = nil;
+        bool timerRequested = false;
+        bool active = false;
         int argc;
         char** argv;
     public:
@@ -93,16 +96,31 @@ namespace vl::presentation::ios
         INativeScreen* GetScreen(vint index) override { return index == 0 ? &window : nullptr; }
         INativeScreen* GetScreen(INativeWindow*) override { return &window; }
 
-        void StartTimer() override
+        void SetActive(bool value)
         {
+            active = value;
+            if (!active) window.CancelTouches(PointSequenceEndReason::Canceled_PlatformCanceled);
+            UpdateTimer();
+        }
+        void UpdateTimer()
+        {
+            if (!active || !timerRequested)
+            {
+                [timer invalidate];
+                timer = nil;
+                return;
+            }
             if (timer) return;
             timer = [NSTimer timerWithTimeInterval:1.0 / 60 repeats:YES block:^(NSTimer*) {
+                window.ticks++;
                 async.ExecuteAsyncTasks();
                 callbacks.InvokeGlobalTimer();
+                [window.Content() updateEditor];
             }];
             [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
         }
-        void StopTimer() override { [timer invalidate]; timer = nil; }
+        void StartTimer() override { timerRequested = true; UpdateTimer(); }
+        void StopTimer() override { timerRequested = false; UpdateTimer(); }
         bool IsTimerEnabled() override { return timer != nil; }
         bool IsKeyPressing(VKEY) override { return false; }
         bool IsKeyToggled(VKEY) override { return false; }
@@ -119,8 +137,8 @@ namespace vl::presentation::ios
             for (NSString* family in UIFont.familyNames) fonts.Add(ToGacString(family));
         }
         WString GetOSSuperKeyName() override { return L"Command"; }
-        Ptr<INativeClipboardReader> ReadClipboard() override { CHECK_FAIL(L"Clipboard reading is unsupported on iOS."); }
-        Ptr<INativeClipboardWriter> WriteClipboard() override { CHECK_FAIL(L"Clipboard writing is unsupported on iOS."); }
+        Ptr<INativeClipboardReader> ReadClipboard() override { return Ptr(new ClipboardReader); }
+        Ptr<INativeClipboardWriter> WriteClipboard() override { return Ptr(new ClipboardWriter); }
         MessageBoxButtonsOutput ShowMessageBox(INativeWindow*, const WString&, const WString&, MessageBoxButtonsInput,
             MessageBoxDefaultButton, MessageBoxIcons, MessageBoxModalOptions) override
         {
@@ -170,9 +188,19 @@ namespace vl::presentation::ios
         [content.leadingAnchor constraintEqualToAnchor:area.leadingAnchor],
         [content.trailingAnchor constraintEqualToAnchor:area.trailingAnchor],
         [content.topAnchor constraintEqualToAnchor:area.topAnchor],
-        [content.bottomAnchor constraintEqualToAnchor:area.bottomAnchor]
+        [content.bottomAnchor constraintEqualToAnchor:root.view.keyboardLayoutGuide.topAnchor]
     ]];
     [self.window makeKeyAndVisible];
+}
+
+- (void)sceneWillResignActive:(UIScene*)scene
+{
+    ios::controller->SetActive(false);
+}
+
+- (void)sceneDidBecomeActive:(UIScene*)scene
+{
+    ios::controller->SetActive(true);
 }
 @end
 

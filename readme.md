@@ -79,6 +79,8 @@ See Homebrew's [package update instructions](https://docs.brew.sh/FAQ#how-do-i-u
 iGac/
 ├── Brewfile                   Homebrew formulae and development-tool casks
 ├── iOS/                        UIKit controller, single-window host, sample and XCTest targets
+│   ├── Input.mm                UIKit text input for focused GacUI text boxes
+│   ├── Clipboard.h             Text reader and writer for the iOS pasteboard
 │   └── iGac.xcodeproj/         Shared iGac scheme for simulator and unsigned device builds
 ├── Mac/                        macOS platform implementation
 │   ├── NativeWindow/OSX/       Cocoa windowing (controller, window, view, input)
@@ -276,8 +278,12 @@ xcodebuild -project iOS/iGac.xcodeproj -scheme iGac -destination 'generic/platfo
 ```
 
 The sample uses GacUI controls for a bilingual travel list, check-in button,
-drop-down and display-only text field. The tests use a portrait iPhone 17 Pro
-with a 3× screen. Run in a fresh simulator without opening Simulator.app.
+drop-down, destination, masked code and multiline notes. In landscape the
+list and notes move to the right column. Editing uses the system keyboard.
+The UI tests use an iPhone 17 Pro with a 3× screen and Simplified Chinese
+Pinyin (QWERTY) as the active software keyboard. The candidate test taps
+the n and i keys and selects 你. Use a fresh simulator with this keyboard
+available as its default, without opening Simulator.app.
 
 ```bash
 set -e
@@ -287,10 +293,14 @@ xcrun simctl boot "$device"
 xcodebuild test -project iOS/iGac.xcodeproj -scheme iGac -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath build/ios-tests
 ```
 
-The test result bundle includes Launch, Scrolled and Menu screenshots.
-XCUITest drives taps, scrolling and pinch. App-hosted XCTest sends touch samples
+The test result bundle includes Launch, Scrolled, Menu, BeforeKeyboard,
+Marked, Keyboard, AfterKeyboard, Portrait and Landscape screenshots.
+XCUITest drives taps, scrolling, pinch, Pinyin input, backgrounding and rotation. App-hosted XCTest sends touch samples
 directly to the same view to observe movement before release and simulate UIKit
-cancellation. Both use the regular application entry point. The sample exposes
+cancellation. It also drives UITextInput directly to check marked text,
+focus changes, emoji, range replacement, password traits and text clipboard
+operations against the underlying GacUI controls. Both test targets use
+the regular application entry point. The sample exposes
 its current control values and frame count through the travel view's accessibility
 value. See [the iPhone provider](doc/OSProvider.md#iphone-provider) for limitations.
 
